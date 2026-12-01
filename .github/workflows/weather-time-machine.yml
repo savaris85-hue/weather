@@ -38,3 +38,34 @@ jobs:
           name: weather-time-machine-chromium
           path: weather-time-machine/test-results/
           retention-days: 7
+
+  v3-node:
+    if: github.event_name == 'pull_request' && github.head_ref == 'experiment/version-3-free-commercial-data-local-test'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test weather-time-machine/v3/*.test.mjs
+  v3-browser:
+    if: github.event_name == 'pull_request' && github.head_ref == 'experiment/version-3-free-commercial-data-local-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config=weather-time-machine/v3/playwright.config.mjs
+      - run: npx playwright test --config=weather-time-machine/v3/playwright-selfhost.config.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-comparison-chromium
+          path: |
+            weather-time-machine/v3/test-results/
+            weather-time-machine/v3/test-results-selfhost/
+          retention-days: 7
