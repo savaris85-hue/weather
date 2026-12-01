@@ -11,7 +11,7 @@ export default defineConfig({
   trace:"retain-on-failure"
  },
  webServer:{
-  command:"WTM_V3_MODE=selfhost WTM_V3_PORT=4175 node weather-time-machine/v3/server.mjs",
+  command:"WTM_V3_MODE=selfhost WTM_V3_PORT=4175 node server.mjs",
   url:"http://127.0.0.1:4175/v3/",
   reuseExistingServer:!process.env.CI,
   timeout:30000
