@@ -438,7 +438,7 @@ test("Version 2 English switch localizes controls, dates, map, graph labels, too
   expect(english.tooltip).not.toContain("Ιστορικό");
   await expect(page.locator("#status")).toContainText("chart points");
   const localTiles=await page.locator(".leaflet-tile-pane img").first().getAttribute("src");
-  expect(localTiles||"").toContain("cartocdn.com");
+  expect(localTiles||"").toContain("tile.openstreetmap.org");
   await page.locator('[data-lang="el"]').click();
   await expect(page.locator(".pin-head strong")).toContainText("Οι πόλεις μου");
   await expect(page.locator(".support-copy strong")).toContainText("Στήριξε");
@@ -462,4 +462,23 @@ test("V2 map reverse lookup follows selected language without weather API reload
   await expect(page.locator("#chart-title")).toContainText("History +");
   expect(geocodingLanguages).toContain("el");
   expect(geocodingLanguages).toContain("en");
+});
+
+test("V2 map keeps a real OSM tile layer when switching languages",async({page})=>{
+  await setup(page);
+  const checkTiles=async()=>page.locator("#map").evaluate(el=>{
+    const images=[...el.querySelectorAll(".leaflet-tile-pane img.leaflet-tile")];
+    return {count:images.length,urls:images.map(img=>img.getAttribute("src")||"")};
+  });
+  const initial=await checkTiles();
+  expect(initial.count).toBeGreaterThan(0);
+  expect(initial.urls.every(url=>url.includes("tile.openstreetmap.org"))).toBe(true);
+  await page.locator('[data-lang="en"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  await expect.poll(async()=> (await checkTiles()).count).toBeGreaterThan(0);
+  const english=await checkTiles();
+  expect(english.urls.every(url=>url.includes("tile.openstreetmap.org"))).toBe(true);
+  await page.locator('[data-lang="el"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang","el");
+  expect((await checkTiles()).urls.every(url=>url.includes("tile.openstreetmap.org"))).toBe(true);
 });
