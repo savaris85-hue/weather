@@ -70,3 +70,21 @@ Sources:
 - https://api.met.no/weatherapi/locationforecast/2.0/documentation
 - https://power.larc.nasa.gov/
 - https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
+
+## Recorded actual results — 1 December 2026 (Athens coordinates)
+
+The one-shot GitHub Actions experiment confirmed the following **without calling Open-Meteo's hosted free API**:
+
+* **Self-host Docker NOAA GFS:** 24 real forecast hours; all 13 requested chart variables had finite values at all 24 timestamps, including wind, pressure, precipitation probability, radiation and UV.
+* **Self-host Docker ECMWF IFS:** 24 real hours of temperature.
+* **Self-host Docker DWD ICON:** 24 real hours of temperature.
+* **Self-host Docker ERA5:** 48 real historical hours in 2024; all 11 requested historical chart variables had finite values at all 48 timestamps.
+* **Self-host Docker historical 1940:** 48 actual hours of temperature on 1–2 June 1940.
+* **V3 local API proxy** forwarded requests to the real self-hosted Docker server and returned both GFS and ERA5 successfully.
+* **Independent MET Norway:** 91 forecast points, with temperature/wind/pressure data, but no wind gusts, UV, radiation or precipitation probability in the sampled actual JSON. Only 65 points had one-hour precipitation.
+* **Independent NASA POWER:** 48 hourly records for two days in 2025, including temperature, rain, wind and humidity, but not all V2 graph fields.
+* **UI:** the V3 Plotly chart rendered with °C, Beaufort, history/forecast series, zoom, layers and Greek/English switching in Chromium tests. The self-host mode retained four model choices.
+
+Evidence: https://github.com/savaris85-hue/weather/actions/runs/46664285633
+
+These are **small actual-data sampling tests**, not a full soak/load test or a guarantee of feature parity across all locations, years, models or seasonal weather conditions. In particular, availability and cost under a real free VM tenancy have not been independently established. The V3 branch remains unmerged and unhosted as requested.
