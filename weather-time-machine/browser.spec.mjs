@@ -119,23 +119,13 @@ test("actual Chromium computes historical percentiles and user-configurable colo
   await page.screenshot({path:testInfo.outputPath("weather-v3-climate-colors.png"),fullPage:true});
 });
 
-test("RainViewer past-radar controls show UTC frame times without pretending to forecast",async({page})=>{
-  await page.route("https://api.rainviewer.com/public/weather-maps.json",async route=>{
-    await route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},
-      body:JSON.stringify({host:"https://tilecache.rainviewer.com",
-        radar:{past:[{time:1794400000,path:"/v2/radar/1794400000"},
-          {time:1794400600,path:"/v2/radar/1794400600"}]}})});
-  });
+test("map remains visible without unavailable radar controls",async({page})=>{
   await setup(page);
-  await page.locator("#radar-toggle").check();
-  await expect(page.locator("#radar-time")).toContainText("UTC");
-  await expect(page.locator("#radar-next")).toBeEnabled();
-  await page.locator("#radar-prev").click();
-  await expect(page.locator("#radar-time")).toContainText("UTC");
-  await page.locator("#radar-toggle").uncheck();
-  await expect(page.locator("#radar-time")).toHaveText("Radar ανενεργό");
+  await expect(page.locator("#map .leaflet-container, #map.leaflet-container").first()).toBeVisible();
+  await expect(page.locator(".map-title")).toContainText("OpenStreetMap");
+  await expect(page.locator(".radar-controls, #radar-toggle, #radar-time, #radar-play, #radar-prev, #radar-next")).toHaveCount(0);
+  await expect(page.locator(".footerline")).not.toContainText("RainViewer");
 });
-
 
 test("clear Greek row labels are entirely inside the chart at desktop width",async({page})=>{
   await setup(page);
