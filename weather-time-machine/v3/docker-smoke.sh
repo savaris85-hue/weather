@@ -30,3 +30,27 @@ curl --fail --silent --show-error --max-time 70 \
   'http://127.0.0.1:8080/v1/archive?latitude=37.89&longitude=23.74&models=era5&hourly=temperature_2m&start_date=2024-06-01&end_date=2024-06-02' \
   -o /tmp/v3-oss-archive.json
 node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("/tmp/v3-oss-archive.json"));if(!d.hourly?.time?.length||!d.hourly?.temperature_2m?.some(Number.isFinite))process.exit(1);console.log("Self-host ERA5 historical OK:",d.hourly.time.length,"hours")'
+
+echo "Checking additional GFS-alternative model availability on self-hosted instance."
+for model in ecmwf_ifs025 icon_seamless; do
+  if curl --silent --fail --max-time 50 \
+    "http://127.0.0.1:8080/v1/forecast?latitude=37.89&longitude=23.74&models=$model&hourly=temperature_2m&forecast_days=1" \
+    -o "/tmp/v3-oss-$model.json"; then
+    MODEL="$model" node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("/tmp/v3-oss-"+process.env.MODEL+".json"));const n=(d.hourly?.temperature_2m||[]).filter(Number.isFinite).length;console.log("Self-host",process.env.MODEL,"hours with data:",n);'
+  else
+    echo "NOTE: $model was not immediately available in the limited test cache. This is a parity limitation, not an invented model forecast."
+  fi
+done
+
+echo "Checking V3 local proxy against the real Docker backend (not a mock)."
+WTM_V3_MODE=selfhost node weather-time-machine/v3/server.mjs >/tmp/v3-local-proxy.log 2>&1 &
+proxy_pid=$!
+trap 'kill "$proxy_pid" 2>/dev/null || true; cleanup' EXIT
+sleep 2
+curl --fail --silent --show-error --max-time 70 \
+  'http://127.0.0.1:4174/api/forecast?latitude=37.89&longitude=23.74&models=ncep_gfs_seamless&hourly=temperature_2m&forecast_days=1' \
+  -o /tmp/v3-proxy-forecast.json
+curl --fail --silent --show-error --max-time 70 \
+  'http://127.0.0.1:4174/api/archive?latitude=37.89&longitude=23.74&models=era5&hourly=temperature_2m&start_date=2024-06-01&end_date=2024-06-02' \
+  -o /tmp/v3-proxy-archive.json
+node -e 'const fs=require("fs");for(const type of ["forecast","archive"]){const d=JSON.parse(fs.readFileSync("/tmp/v3-proxy-"+type+".json"));if(!d.hourly?.time?.length||!d.hourly?.temperature_2m?.some(Number.isFinite))process.exit(1);console.log("V3 real self-host proxy",type,"OK:",d.hourly.time.length,"hours")}'
