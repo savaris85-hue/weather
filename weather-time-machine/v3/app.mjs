@@ -53,7 +53,7 @@ const controls = {
   status:$("#status"), plot:$("#plot"), layers:$("#layer-panel")
 };
 const state = {
-  place:{...DEFAULT_COORDS}, model:"best_match",
+  place:{...DEFAULT_COORDS}, model:"met_norway",
   enabled:new Set(DEFAULT_LAYERS), rainMode:"daily",
   archive:new Map(), forecast:new Map(), rows:[],
   view:null, controller:null, loadId:0,
@@ -314,7 +314,7 @@ function restoreLayout() {
     if(saved && Array.isArray(saved.layers)) {
       state.enabled=new Set(saved.layers.filter(id=>ALL_LAYERS.some(x=>x.id===id)));
       state.rainMode=saved.rainMode==="total"?"total":"daily";
-      state.climateYears=[0,1,2,3,10,20,44,"custom"].includes(saved.climateYears)?saved.climateYears:3;
+      state.climateYears=[0,1,2,3,10,20,44,"custom"].includes(saved.climateYears)?saved.climateYears:0;
       state.compareLastYear=!!saved.compareLastYear;
       state.rowHeight=Number.isFinite(saved.rowHeight)?Math.min(190,Math.max(82,saved.rowHeight)):112;
       state.palette=PALETTES[saved.palette]?saved.palette:(saved.palette==="custom"?"custom":"classic");
@@ -350,7 +350,7 @@ function yValue(row,field) {
 }
 function labelFor(id) {return ALL_LAYERS.find(x=>x.id===id)?.label||id;}
 // A single timestamp is used for all layers on each render. Before it,
-// recent forecast API values remain thinner and are NOT relabelled as ERA5.
+// recent forecast API values remain thinner and are NOT relabelled as NASA POWER.
 function plotLines(rows,field,axis,segment) {
   const isHistorical=segment==="historical";
   const isRecent=segment==="recentModel";
@@ -415,7 +415,7 @@ function scheduleClimate(force=false){
   const existing=state.climateCache.get(key);
   if(existing) {
     state.climate=existing;state.climateKey=key;
-    label.textContent=translate("Κλιματική σύγκριση ERA5: "+existing.years+" έτη ("+existing.yearRange?.join("–")+")");
+    label.textContent=translate("Κλιματική σύγκριση NASA POWER: "+existing.years+" έτη ("+existing.yearRange?.join("–")+")");
     renderChart();
     return;
   }
@@ -455,7 +455,7 @@ async function loadClimate(key,from,to){
       }
       completed++;
       if(!ctrl.signal.aborted)$("#climate-status").textContent=
-        translate("Υπολογισμός κλίματος ERA5: "+completed+"/"+windows.length+" έτη…");
+        translate("Υπολογισμός κλίματος NASA POWER: "+completed+"/"+windows.length+" έτη…");
     },1);
     if(ctrl.signal.aborted||key!==climateKey())return;
     if(results.length<1) {
@@ -467,7 +467,7 @@ async function loadClimate(key,from,to){
     state.climateCache.set(key,summary);
     if(state.climateCache.size>4)state.climateCache.delete(state.climateCache.keys().next().value);
     state.climateKey=key;state.climate=summary;
-    $("#climate-status").textContent=(getLanguage()==="en"?(summary.years===1?"Gray: one historical year, no statistical range: ":"Gray: ERA5 mean + 10–90% across "):(summary.years===1?"Γκρίζα: 1 ιστορικό έτος, χωρίς στατιστικό εύρος: ":"Γκρίζα: μέσος ERA5 + 10–90% από "))+
+    $("#climate-status").textContent=(getLanguage()==="en"?(summary.years===1?"Gray: one historical year, no statistical range: ":"Gray: NASA POWER mean + 10–90% across "):(summary.years===1?"Γκρίζα: 1 ιστορικό έτος, χωρίς στατιστικό εύρος: ":"Γκρίζα: μέσος NASA POWER + 10–90% από "))+
       summary.years+(getLanguage()==="en"?" years (":" έτη (")+summary.yearRange?.join("–")+")"+
       (failed?" · "+failed+(getLanguage()==="en"?" loading failures":" αστοχίες φόρτωσης"):"");
     await renderChart();
@@ -496,7 +496,7 @@ function bandTraces(layer,axis){
     line:{color:rgba(state.colors.climate,.30),width:.6},hoverinfo:"skip",name:translate("10–90% ιστορικό")};
   const avg={...common,y:conv(series.mean),line:{color:state.colors.climate,width:1.4},
     name:translate("Κλιματικός μέσος ("+state.climate.years+" έτη)"),
-    hovertemplate:"%{x|%d %b %H:%M} UTC<br>"+translate("Ιστορικός μέσος:")+" %{y:.1f}<extra>ERA5</extra>"};
+    hovertemplate:"%{x|%d %b %H:%M} UTC<br>"+translate("Ιστορικός μέσος:")+" %{y:.1f}<extra>NASA POWER</extra>"};
   const out=[lower,upper,avg];
   if(state.compareLastYear && state.climate.previous[layer]?.some(Number.isFinite)){
     out.push({...common,y:conv(state.climate.previous[layer]),
@@ -802,7 +802,7 @@ function updateCurrent() {
     $("#current-time").textContent=translate("Δεν υπάρχουν τρέχοντα δεδομένα");
     return;
   }
-  $("#current-time").textContent=new Date(nearest.t*1000).toLocaleString(getLanguage()==="en"?"en-GB":"el-GR",{timeZone:"UTC"})+" UTC · "+(nearest.kind==="forecast"?modelConfig().label:"ERA5");
+  $("#current-time").textContent=new Date(nearest.t*1000).toLocaleString(getLanguage()==="en"?"en-GB":"el-GR",{timeZone:"UTC"})+" UTC · "+(nearest.kind==="forecast"?modelConfig().label:"NASA POWER");
   $("#current-icon").textContent=weatherIcon(nearest.weather_code);
   $("#current-temp").textContent=fmt(nearest.temperature_2m,1)+" °C";
   $("#current-desc").textContent=translate(nearest.kind==="forecast"?"Προγνωστική εκτίμηση":"Ιστορική αναανάλυση");
@@ -1089,7 +1089,7 @@ onLanguageChange(()=>{
   updateNavigatorDates();
   $("#period-summary").textContent=translate("Πορτοκαλί: τώρα · Μοβ: σήμερα · Γκρίζο: κλιματικό ιστορικό");
   if(lastStatus)showStatus(lastStatus);
-  if(state.climate)$("#climate-status").textContent=(getLanguage()==="en"?"Climate comparison ERA5: ":"Κλιματική σύγκριση ERA5: ")+state.climate.years+(getLanguage()==="en"?" years":" έτη");
+  if(state.climate)$("#climate-status").textContent=(getLanguage()==="en"?"Climate comparison NASA POWER: ":"Κλιματική σύγκριση NASA POWER: ")+state.climate.years+(getLanguage()==="en"?" years":" έτη");
   if(state.rows.length){
     updateCurrent();
     void renderChart();
