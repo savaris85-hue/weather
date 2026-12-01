@@ -9,14 +9,14 @@ const shiftYear=(date,year)=>{
   // Non-leap-year February 29 is compared with February 28.
   return year+"-"+(mmdd==="02-29" && !(year%4===0&&(year%100!==0||year%400===0))?"02-28":mmdd);
 };
-export function historicalSamplesWindows(start,end,years=20,nowYear=2026) {
+export function historicalSamplesWindows(start,end,years=20,nowYear=new Date().getUTCFullYear(),minYear=1940) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end))throw Error("Invalid ISO dates");
   const begin=Date.parse(start+"T00:00:00Z"),finish=Date.parse(end+"T00:00:00Z");
   const days=(finish-begin)/DAY+1;
   if(!Number.isFinite(days)||days<1||days>32)return [];
   const referenceStartYear=Number(start.slice(0,4));
   const maxYear=Math.min(nowYear-1,referenceStartYear-1);
-  const first=Math.max(1940,maxYear-years+1);
+  const first=Math.max(minYear,maxYear-years+1);
   const wraps=Number(end.slice(0,4))>referenceStartYear;
   const periods=[];
   for(let year=first;year<=maxYear;year++) {
@@ -98,11 +98,11 @@ export function isClimateSupported(start,end) {
 // rather than an arbitrary subset of dates. Each year's month/day/hour
 // is matched to the visible calendar period, including year-crossing periods.
 // Allow 1-44 years to avoid excessive free-API requests.
-export function historicalSamplesCustomRange(start,end,fromYear,toYear) {
+export function historicalSamplesCustomRange(start,end,fromYear,toYear,minYear=1940) {
   if(!Number.isInteger(fromYear)||!Number.isInteger(toYear) ||
-     fromYear<1940||toYear<fromYear||toYear-fromYear+1>44 ||
-     toYear>Math.min(2025,Number(start.slice(0,4))-1)) {
-    throw new Error("Επίλεξε συνεχόμενα 1–44 έτη από το 1940 έως το προηγούμενο έτος.");
+     fromYear<minYear||toYear<fromYear||toYear-fromYear+1>44 ||
+     toYear>Math.min(new Date().getUTCFullYear()-1,Number(start.slice(0,4))-1)) {
+    throw new Error("Επίλεξε συνεχόμενα 1–44 έτη από το "+minYear+" έως το προηγούμενο έτος.");
   }
   const days=(Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/DAY+1;
   if(!Number.isFinite(days)||days<1||days>32) return [];
