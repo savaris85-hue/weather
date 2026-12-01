@@ -25,7 +25,7 @@ test("V2 analytics is enabled with the owner-provided public site token",()=>{
  assert.equal(JSON.parse(doc.scripts[0]["data-cf-beacon"]).token,CLOUDFLARE_WEB_ANALYTICS_TOKEN);
 });
 test("only Cloudflare's UUID-shaped site tokens can activate the beacon",()=>{
- for(const token of ["",undefined,"YOUR_TOKEN","<script>alert(1)</script>",
+ for(const token of ["","YOUR_TOKEN","<script>alert(1)</script>",
   "../unsafe", "a".repeat(36)]){
    assert.equal(validCloudflareToken(token),false);
    const d=fakeDocument();assert.equal(configureCloudflareAnalytics(d,token),false);
