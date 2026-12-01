@@ -3,7 +3,7 @@ import {
   normalizeHourly, mergeHourly, aggregateForView, csvForRows,
   buildForecastParams, beaufort, windArrow, weatherIcon,
   FORECAST_MODELS, ALL_LAYERS, DEFAULT_LAYERS, cumulativeRain,
-  archiveBlocks
+  archiveBlocks, splitDateChunks
 } from "./data.mjs";
 import {historicalSamplesWindows, historicalSamplesCustomRange, climateQueryParams, calculateClimateSummary, isClimateSupported} from "./climate.mjs";
 import {createWeatherRequestQueue,placeLabel,nearestPlaceName} from "../services.mjs";
@@ -65,7 +65,7 @@ const state = {
   climateYears:0, climate:null, climateKey:null, climateCache:new Map(), climateController:null, climateTimer:null,
   compareLastYear:false, palette:"classic", colors:{...PALETTES.classic}, rowHeight:112,
   layerColors:paletteColors("classic"), forecastWeight:3.5, pins:[],
-  climateYearFrom:2000,climateYearTo:2020,
+  climateYearFrom:SELFHOSTED?2000:2001,climateYearTo:2020,
   overviewBound:false, overviewPlotting:false, locationLookupId:0
 };
 const formatDate = value => new Date(value).toLocaleDateString(getLanguage()==="en"?"en-GB":"el-GR",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
@@ -97,6 +97,12 @@ function applyPreset(days) {
   });
 }
 function syncDates() {
+  controls.start.min=MIN_ARCHIVE_DATE;
+  controls.end.min=MIN_ARCHIVE_DATE;
+  for(const id of ["#climate-year-from","#climate-year-to"]){
+    $(id).min=MIN_ARCHIVE_DATE.slice(0,4);
+    $(id).max=String(new Date().getUTCFullYear()-1);
+  }
   controls.start.value=iso(state.view[0]);
   controls.end.value=iso(state.view[1]);
   updateStickyDates();
@@ -223,7 +229,7 @@ function zoom(factor) {
 }
 function chooseDates() {
   const start=controls.start.value,end=controls.end.value;
-  validateRange(start,end);
+  validateRange(start,end,MIN_ARCHIVE_DATE);
   if(end>maxForecast()) throw new Error("Το μοντέλο "+modelConfig().label+" προβλέπει έως "+maxForecast()+".");
   state.view=clampViewport(startOfDay(start),startOfDay(moveDay(end,1))-1);
 }
@@ -326,7 +332,7 @@ function restoreLayout() {
         Object.entries(saved.layerColors||{}).filter(([key,value])=>ALL_LAYERS.some(x=>x.id===key)&&/^#[0-9a-fA-F]{6}$/.test(value))
       )};
       state.forecastWeight=Number.isFinite(saved.forecastWeight)?Math.max(2,Math.min(5,saved.forecastWeight)):3.5;
-      state.climateYearFrom=Number.isInteger(saved.climateYearFrom)?saved.climateYearFrom:2000;
+      state.climateYearFrom=Number.isInteger(saved.climateYearFrom)?saved.climateYearFrom:SELFHOSTED?2000:2001;
       state.climateYearTo=Number.isInteger(saved.climateYearTo)?saved.climateYearTo:2020;
     }
   } catch {/* private mode, no local storage */}
@@ -432,8 +438,8 @@ async function loadClimate(key,from,to){
   let windows=[];
   try{
     windows=state.climateYears==="custom"?
-      historicalSamplesCustomRange(from,to,state.climateYearFrom,state.climateYearTo):
-      historicalSamplesWindows(from,to,state.climateYears,viewYear);
+      historicalSamplesCustomRange(from,to,state.climateYearFrom,state.climateYearTo,Number(MIN_ARCHIVE_DATE.slice(0,4))):
+      historicalSamplesWindows(from,to,state.climateYears,viewYear,Number(MIN_ARCHIVE_DATE.slice(0,4)));
   }catch(error){
     $("#climate-status").textContent=translate(error.message);return;
   }
@@ -446,12 +452,14 @@ async function loadClimate(key,from,to){
   try{
     await limitedMap(windows,async win=>{
       if(ctrl.signal.aborted)return;
-      const url=query("https://archive-api.open-meteo.com/v1/archive",
-        climateQueryParams(state.place,win.start,win.end));
       try {
-        const api=await json(url,ctrl.signal,1);
-        if(ctrl.signal.aborted)return;
-        results.push({year:win.year,rows:normalizeHourly(api,"climate")});
+        const rows=[];
+        for(const chunk of splitDateChunks(win.start,win.end,SELFHOSTED?90:8)){
+          const api=await json(query("/api/archive",climateQueryParams(state.place,chunk.start,chunk.end)),ctrl.signal,1);
+          if(ctrl.signal.aborted)return;
+          rows.push(...normalizeHourly(api,"climate"));
+        }
+        if(rows.length)results.push({year:win.year,rows});
       } catch(error) {
         if(error?.name==="AbortError")throw error;
         failed++;
@@ -983,10 +991,10 @@ $("#reset-layout").addEventListener("click",()=>{
   state.climateYears=3;state.compareLastYear=false;state.rowHeight=112;
   state.palette="classic";state.colors={...PALETTES.classic};
   state.layerColors=paletteColors("classic");state.forecastWeight=3.5;
-  state.climateYearFrom=2000;state.climateYearTo=2020;
+  state.climateYearFrom=SELFHOSTED?2000:2001;state.climateYearTo=2020;
   $("#climate-years").value="3";$("#compare-last-year").checked=false;
   $("#climate-custom-range").hidden=true;
-  $("#climate-year-from").value="2000";$("#climate-year-to").value="2020";
+  $("#climate-year-from").value=String(state.climateYearFrom);$("#climate-year-to").value="2020";
   $("#forecast-weight").value="3.5";
   $("#height-slider").value="112";$("#wave-palette").value="classic";
   for(const kind of ["history","forecast","climate"])$("#"+kind+"-color").value=state.colors[kind];
@@ -1006,7 +1014,7 @@ $("#climate-years").addEventListener("change",()=>{
 $("#climate-apply").addEventListener("click",()=>{
   const from=Number($("#climate-year-from").value),to=Number($("#climate-year-to").value);
   try{
-    historicalSamplesCustomRange(iso(state.view[0]),iso(state.view[1]),from,to);
+    historicalSamplesCustomRange(iso(state.view[0]),iso(state.view[1]),from,to,Number(MIN_ARCHIVE_DATE.slice(0,4)));
     state.climateYears="custom";
     $("#climate-years").value="custom";
     state.climateYearFrom=from;state.climateYearTo=to;
