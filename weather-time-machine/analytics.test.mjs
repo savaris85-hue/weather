@@ -15,11 +15,14 @@ function fakeDocument(){
    }
  };
 }
-test("analytics is opt-in: no visitor beacon while the config is empty",()=>{
- assert.equal(CLOUDFLARE_WEB_ANALYTICS_TOKEN,"");
+test("V2 analytics is enabled with the owner-provided public site token",()=>{
+ assert.equal(CLOUDFLARE_WEB_ANALYTICS_TOKEN,"c1530104e71d4a478232e68bdf526cc3");
  const doc=fakeDocument();
- assert.equal(configureCloudflareAnalytics(doc),false);
- assert.equal(doc.scripts.length,0);
+ assert.equal(configureCloudflareAnalytics(doc),true);
+ assert.equal(doc.scripts.length,1);
+ assert.equal(doc.scripts[0].type,"module");
+ assert.equal(doc.scripts[0].src,"https://static.cloudflareinsights.com/beacon.min.js");
+ assert.equal(JSON.parse(doc.scripts[0]["data-cf-beacon"]).token,CLOUDFLARE_WEB_ANALYTICS_TOKEN);
 });
 test("only Cloudflare's UUID-shaped site tokens can activate the beacon",()=>{
  for(const token of ["",undefined,"YOUR_TOKEN","<script>alert(1)</script>",
@@ -28,7 +31,8 @@ test("only Cloudflare's UUID-shaped site tokens can activate the beacon",()=>{
    const d=fakeDocument();assert.equal(configureCloudflareAnalytics(d,token),false);
    assert.equal(d.scripts.length,0);
  }
- const token="12345678-1234-1234-abcd-1234567890ab";
+ const token="c1530104e71d4a478232e68bdf526cc3";
+ assert.equal(validCloudflareToken("12345678-1234-1234-abcd-1234567890ab"),true);
  const doc=fakeDocument();
  assert.equal(configureCloudflareAnalytics(doc,token),true);
  assert.equal(doc.scripts.length,1);
