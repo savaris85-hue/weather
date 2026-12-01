@@ -962,7 +962,7 @@ async function selectMapLocation(lat,lon,pinnedIndex=null){
   if(ctrl.signal.aborted||token!==state.locationLookupId)return;
   state.place={
     ...(named||{name:"Επιλεγμένη περιοχή",country:""}),
-    latitude:lat,longitude:lon,timezone:"GMT"
+    latitude:lat,longitude:lon,timezone:"GMT",fromMap:true
   };
   if(pinnedIndex!=null && state.pins[pinnedIndex] &&
      pinKey(state.pins[pinnedIndex])===pinKey(state.place)){
@@ -988,7 +988,7 @@ controls.place.addEventListener("input",()=>{
         button.textContent=[loc.name,loc.admin1,loc.country].filter(Boolean).join(", ");
         button.onclick=()=>{
           state.place={
-            name:loc.name,country:loc.country,latitude:loc.latitude,
+            name:loc.name,country:loc.country,latitude:loc.latitude,fromSearch:true,
             longitude:loc.longitude,timezone:loc.timezone
           };
           controls.place.value=button.textContent;
@@ -1122,7 +1122,28 @@ restorePins();
 for(const button of document.querySelectorAll("[data-lang]")){
   button.addEventListener("click",()=>setLanguage(button.dataset.lang));
 }
+async function localizeSelectedPlace(){
+  if(!state.place.fromMap&&!state.place.fromSearch)return;
+  const token=++state.locationLookupId;
+  if(mapReverseController)mapReverseController.abort();
+  const ctrl=new AbortController();mapReverseController=ctrl;
+  const lat=state.place.latitude,lon=state.place.longitude;
+  let named=null;
+  try{named=await reverseMapPlace(lat,lon,ctrl.signal)}
+  catch{return}
+  if(!named||ctrl.signal.aborted||token!==state.locationLookupId||
+     lat!==state.place.latitude||lon!==state.place.longitude)return;
+  state.place={...state.place,...named};
+  const label=placeLabel(state.place);
+  controls.place.value=label;
+  $("#current-place").textContent=label;
+  $("#chart-title").textContent=label+(getLanguage()==="en"?" · History + ":" · Ιστορικό + ")+modelConfig().label;
+  const pinned=state.pins.findIndex(p=>pinKey(p)===pinKey(state.place));
+  if(pinned>=0){state.pins[pinned]={...state.place};persistPins();}
+  renderPins();
+}
 onLanguageChange(()=>{
+  void localizeSelectedPlace();
   layerList();
   renderPins();
   refreshMapLanguage();
@@ -1130,6 +1151,8 @@ onLanguageChange(()=>{
   updateNavigatorDates();
   $("#period-summary").textContent=translate("Πορτοκαλί: τώρα · Μοβ: σήμερα · Γκρίζο: κλιματικό ιστορικό");
   if(lastStatus)showStatus(lastStatus);
+  if($("#radar-toggle").checked && radarState.frames.length)radarAt(radarState.index);
+  else $("#radar-time").textContent=translate("Radar ανενεργό");
   if(state.climate)$("#climate-status").textContent=(getLanguage()==="en"?"Climate comparison ERA5: ":"Κλιματική σύγκριση ERA5: ")+state.climate.years+(getLanguage()==="en"?" years":" έτη");
   if(state.rows.length){
     updateCurrent();
