@@ -169,7 +169,12 @@ export function weatherIcon(code) {
   return "☁️";
 }
 export const FORECAST_MODELS = Object.freeze([
-  { id:"met_norway", label:"MET Norway (9 days)", days:9 }
+  { id:"met_norway", label:"MET Norway (9 days)", days:9 },
+  // These models are selectable ONLY in self-hosted Open-Meteo mode.
+  { id:"best_match", label:"Best Match (self-hosted)", days:16 },
+  { id:"ecmwf_ifs025", label:"ECMWF IFS", days:15 },
+  { id:"ncep_gfs_seamless", label:"NOAA GFS", days:16 },
+  { id:"icon_seamless", label:"DWD ICON", days:7 }
 ]);
 export const DEFAULT_LAYERS = Object.freeze([
   "icons", "cloud_cover", "precipitation_probability", "precipitation",
