@@ -170,10 +170,23 @@ const PHRASES=[
 [/^Radar προσωρινά μη διαθέσιμο: (.*)$/,"Radar temporarily unavailable: $1"],
 [/^Φόρτωση πλησιέστερης περιοχής.*$/,"Finding nearest place…"]
 ];
+// Static fragments may occur next to provider attribution hyperlinks.
+const FRAGMENTS=[
+  ["(προαιρετικά, μόνο τελευταία 2ωρα)","(optional, last 2 hours only)"],
+  ["Ανεξάρτητη εφαρμογή ανάλυσης ιστορικού και προγνωστικού καιρού.","Independent historical and forecast weather explorer."],
+  ["API free tier: μη εμπορική χρήση.","Free API tier: non-commercial use only."],
+  ["Γκρίζες κλιματικές ζώνες","Gray climate bands"],
+  ["εμφανίζεται στο κύριο γράφημα","shown in the main chart"],
+  ["κλιματικό ιστορικό","climate history"],
+  ["Αποθήκευση πόλης","Save city"],
+  ["Οι πόλεις μου","My cities"]
+];
 function englishValue(source){
   if(Object.prototype.hasOwnProperty.call(WORDS,source))return WORDS[source];
   for(const [pattern,replacement] of PHRASES)if(pattern.test(source))return source.replace(pattern,replacement);
-  return source;
+  let changed=source;
+  for(const [greek,english] of FRAGMENTS)changed=changed.replaceAll(greek,english);
+  return changed;
 }
 export function translate(value,language=activeLanguage){
   if(language!=="en" || typeof value!=="string")return value;
@@ -196,6 +209,9 @@ export function setLanguage(lang){
       button.classList.toggle("active",selected);
     }
     localizePage();
+  }
+  if(typeof document!=="undefined"&&document.querySelectorAll){
+    for(const element of document.querySelectorAll("input[type=date],input[type=number]"))element.lang=next;
   }
   for(const callback of subscribers)callback(next);
   return next;
