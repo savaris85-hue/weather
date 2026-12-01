@@ -228,7 +228,7 @@ export function initLanguage(){
 function updateTextNode(node){
   if(!node||node.nodeType!==3)return;
   const parent=node.parentElement;
-  if(!parent||parent.closest("#plot, #overview, #map, #suggestions, #pinned-cities, #current-place, #place, #chart-title, #chart-subtitle, #status, #climate-status, #current-time, #radar-time, #nav-from-date, #nav-to-date, #nav-duration, #nav-loaded-range, #sticky-date-values, #nav-date-ticks, #layer-options, #pin-current, #period-summary"))return;
+  if(!parent||parent.closest("#plot, #overview, #map, #suggestions, #pinned-cities, #current-place, #place, #chart-title, #chart-subtitle, #status, #current-time, #radar-time, #nav-from-date, #nav-to-date, #nav-duration, #nav-loaded-range, #sticky-date-values, #nav-date-ticks, #layer-options, #pin-current, #period-summary"))return;
   const existing=originalText.get(node);
   const last=translatedText.get(node);
   if(existing===undefined || (node.nodeValue!==last && node.nodeValue!==existing)){
