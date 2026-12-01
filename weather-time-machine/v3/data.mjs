@@ -52,14 +52,14 @@ export function splitDateChunks(start, end, maxDays = 92) {
   return chunks;
 }
 
-export function validateRange(start, end) {
+export function validateRange(start, end, earliest = EARLIEST) {
   const a = Date.parse(start + "T00:00:00Z");
   const b = Date.parse(end + "T00:00:00Z");
   if (!Number.isFinite(a) || !Number.isFinite(b) || dayISO(a) !== start || dayISO(b) !== end) {
     throw new Error("Επίλεξε έγκυρες ημερομηνίες.");
   }
   if (a > b) throw new Error("Η αρχική ημερομηνία πρέπει να προηγείται της τελικής.");
-  if (start < EARLIEST) throw new Error("Η ιστορική βάση αρχίζει την 1/1/1940.");
+  if (start < earliest) throw new Error("Historical data starts on " + earliest + ".");
   if ((b - a) / DAY > MAX_DAYS) throw new Error("Μέγιστο εύρος 3 ετών ανά αναζήτηση. Μετακινήσου με τα βέλη για παλιότερα.");
   return { start, end };
 }
