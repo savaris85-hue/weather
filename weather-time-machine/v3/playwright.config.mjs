@@ -10,7 +10,7 @@ export default defineConfig({
   screenshot:"only-on-failure",trace:"retain-on-failure"
  },
  webServer:{
-  command:"node weather-time-machine/v3/server.mjs",
+  command:"node server.mjs",
   url:"http://127.0.0.1:4174/v3/",
   reuseExistingServer:!process.env.CI,
   timeout:30000
