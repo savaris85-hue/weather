@@ -15,13 +15,15 @@ const DAY = 86400000;
 const iso = ms => dayISO(ms);
 const startOfDay = date => Date.parse(date + "T00:00:00Z");
 const today = iso(Date.now());
-const cutoff = moveDay(today, -7); // NASA POWER may have a near-real-time publication lag.
-const earliestMs = startOfDay(EARLIEST);
+const SELFHOSTED = window.__V3_SELFHOST__ === true;
+const MIN_ARCHIVE_DATE = SELFHOSTED ? "1940-01-01" : EARLIEST;
+const cutoff = moveDay(today, SELFHOSTED ? -6 : -7);
+const earliestMs = startOfDay(MIN_ARCHIVE_DATE);
 const DEFAULT_COORDS = { name:"Elliniko",country:"Greece",latitude:37.89,longitude:23.74,timezone:"Europe/Athens" };
-const ARCHIVE_CHUNK_DAYS = 5; // NASA POWER point API: short requests for local prototype.
+const ARCHIVE_CHUNK_DAYS = SELFHOSTED ? 90 : 5;
 const MIN_WINDOW_MS = 3 * 3600000;
 const NAV_PRELOAD_DAYS = 6;
-const LAYOUT_KEY = "wtm-v3-local-layout-v1";
+const LAYOUT_KEY = SELFHOSTED ? "wtm-v3-selfhost-layout-v1" : "wtm-v3-local-layout-v1";
 const PIN_KEY = "wtm-v3-local-pins-v1";
 const PALETTES = {
   classic:{history:"#243446",forecast:"#d8392d",climate:"#98a4b3"},
@@ -53,7 +55,7 @@ const controls = {
   status:$("#status"), plot:$("#plot"), layers:$("#layer-panel")
 };
 const state = {
-  place:{...DEFAULT_COORDS}, model:"met_norway",
+  place:{...DEFAULT_COORDS}, model:SELFHOSTED?"best_match":"met_norway",
   enabled:new Set(DEFAULT_LAYERS), rainMode:"daily",
   archive:new Map(), forecast:new Map(), rows:[],
   view:null, controller:null, loadId:0,
@@ -159,7 +161,7 @@ async function ensureData(from,to,signal) {
   const tasks=[];
   if(needed.length) {
     tasks.push(limitedMap(needed,async(block,index)=>{
-      const fromDate=block.start<EARLIEST?EARLIEST:block.start;
+      const fromDate=block.start<MIN_ARCHIVE_DATE?MIN_ARCHIVE_DATE:block.start;
       const toDate=block.end>cutoff?cutoff:block.end;
       const api=await json(archiveQuery(fromDate,toDate),signal,10);
       if(signal.aborted) return;
