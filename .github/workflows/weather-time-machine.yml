@@ -39,6 +39,17 @@ jobs:
           path: weather-time-machine/test-results/
           retention-days: 7
 
+  v3-live-sources:
+    if: github.event_name == 'pull_request' && github.head_ref == 'experiment/version-3-free-commercial-data-local-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node weather-time-machine/v3/live-source-smoke.mjs
   v3-node:
     if: github.event_name == 'pull_request' && github.head_ref == 'experiment/version-3-free-commercial-data-local-test'
     runs-on: ubuntu-24.04
