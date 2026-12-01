@@ -46,6 +46,7 @@ const WORDS={
 "Βροχόπτωση":"Precipitation",
 "Weather icons":"Weather icons",
 "Radar βροχής · χάρτης OpenStreetMap":"Rain radar · OpenStreetMap",
+"Χάρτης OpenStreetMap":"OpenStreetMap map",
 "Radar 2 ωρών":"2-hour radar",
 "Radar ανενεργό":"Radar off",
 "Ο χάρτης φορτώνεται από OpenStreetMap. Δεν παρέχεται ζωντανό radar.":"Map tiles from OpenStreetMap. Live radar is not available.",
