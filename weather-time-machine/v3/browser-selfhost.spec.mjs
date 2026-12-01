@@ -47,3 +47,30 @@ test("V3 self-host mode retains four models, historical data, timeline and langu
  expect(external).toHaveLength(0);
  await page.screenshot({path:testInfo.outputPath("v3-selfhost-dashboard.png"),fullPage:true});
 });
+
+test("ERA5 dates before 2001 and climatology use only local endpoints",async({page})=>{
+ const requests=[];
+ const external=[];
+ await page.route(/https:\/\/(?:api\.open-meteo\.com|archive-api\.open-meteo\.com)/,route=>{
+  external.push(route.request().url());return route.abort();
+ });
+ await page.route(/\/api\/(forecast|archive)\?/,route=>{
+  requests.push(new URL(route.request().url()));
+  return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(responseFor(route.request().url()))});
+ });
+ await page.goto("/v3/",{waitUntil:"domcontentloaded"});
+ await expect(page.locator("#load")).toBeEnabled({timeout:30000});
+ await expect(page.locator("#start")).toHaveAttribute("min","1940-01-01");
+ await page.locator("#start").fill("1940-06-01");
+ await page.locator("#end").fill("1940-06-02");
+ await page.locator("#load").click();
+ await expect(page.locator("#status")).toContainText("✓",{timeout:30000});
+ expect(requests.some(r=>r.pathname==="/api/archive"&&r.searchParams.get("start_date")<="1940-06-01"&&r.searchParams.get("end_date")>="1940-06-02")).toBeTruthy();
+ await page.locator("#start").fill("1950-06-01");
+ await page.locator("#end").fill("1950-06-02");
+ await page.locator("#load").click();
+ await expect(page.locator("#status")).toContainText("✓",{timeout:30000});
+ await page.locator("#climate-years").evaluate(el=>{el.value="1";el.dispatchEvent(new Event("change",{bubbles:true}));});
+ await expect.poll(()=>requests.some(r=>r.pathname==="/api/archive"&&r.searchParams.get("start_date")==="1949-06-01"),{timeout:30000}).toBeTruthy();
+ expect(external).toHaveLength(0);
+});
