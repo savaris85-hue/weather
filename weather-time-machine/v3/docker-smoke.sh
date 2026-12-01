@@ -54,3 +54,28 @@ curl --fail --silent --show-error --max-time 70 \
   'http://127.0.0.1:4174/api/archive?latitude=37.89&longitude=23.74&models=era5&hourly=temperature_2m&start_date=2024-06-01&end_date=2024-06-02' \
   -o /tmp/v3-proxy-archive.json
 node -e 'const fs=require("fs");for(const type of ["forecast","archive"]){const d=JSON.parse(fs.readFileSync("/tmp/v3-proxy-"+type+".json"));if(!d.hourly?.time?.length||!d.hourly?.temperature_2m?.some(Number.isFinite))process.exit(1);console.log("V3 real self-host proxy",type,"OK:",d.hourly.time.length,"hours")}'
+
+echo "Checking weather variables required by the V2 chart; missing values will be reported."
+forecast_fields='temperature_2m,relative_humidity_2m,precipitation,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code,dew_point_2m,wind_gusts_10m,shortwave_radiation,precipitation_probability,uv_index'
+history_fields='temperature_2m,relative_humidity_2m,precipitation,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,weather_code,dew_point_2m,wind_gusts_10m,shortwave_radiation'
+if curl --fail --silent --show-error --max-time 95 \
+  "http://127.0.0.1:4174/api/forecast?latitude=37.89&longitude=23.74&models=ncep_gfs_seamless&hourly=$forecast_fields&forecast_days=1" \
+  -o /tmp/v3-all-fields-forecast.json; then
+  node -e 'const d=require("/tmp/v3-all-fields-forecast.json");for(const [field,values] of Object.entries(d.hourly||{})){if(field==="time")continue;console.log("Full forecast coverage",field,values.filter(Number.isFinite).length+"/"+values.length)}'
+else
+  echo "WARNING: V3 full forecast field parity was not verified in this bounded Docker smoke."
+fi
+if curl --fail --silent --show-error --max-time 95 \
+  "http://127.0.0.1:4174/api/archive?latitude=37.89&longitude=23.74&models=era5&hourly=$history_fields&start_date=2024-06-01&end_date=2024-06-02" \
+  -o /tmp/v3-all-fields-history.json; then
+  node -e 'const d=require("/tmp/v3-all-fields-history.json");for(const [field,values] of Object.entries(d.hourly||{})){if(field==="time")continue;console.log("Full ERA5 coverage",field,values.filter(Number.isFinite).length+"/"+values.length)}'
+else
+  echo "WARNING: V3 full ERA5 field parity was not verified in this bounded Docker smoke."
+fi
+if curl --fail --silent --show-error --max-time 95 \
+  'http://127.0.0.1:4174/api/archive?latitude=37.89&longitude=23.74&models=era5&hourly=temperature_2m&start_date=1940-06-01&end_date=1940-06-02' \
+  -o /tmp/v3-era5-1940.json; then
+  node -e 'const d=require("/tmp/v3-era5-1940.json");console.log("ERA5 1940 coverage:",(d.hourly?.temperature_2m||[]).filter(Number.isFinite).length,"actual hourly values")'
+else
+  echo "WARNING: historical ERA5 1940 coverage not yet verified by real data."
+fi
