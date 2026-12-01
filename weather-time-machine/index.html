@@ -236,6 +236,15 @@ body{overflow-x:clip}
 .support-link[hidden],.support-pending[hidden]{display:none}
 @media(max-width:800px){.support-strip{margin:9px 7px 0;padding:11px;gap:8px}.support-link{width:100%;justify-content:center}}
 
+
+/* Compact the two-language toolbar on 390px mobile without hiding developer credit. */
+@media(max-width:440px){
+ #site-header{padding:4px 8px;gap:3px}
+ .developer-credit{display:inline-block;font-size:9px;line-height:1.1;padding:1px 5px}
+ .header-tools{padding:2px 0 0;gap:3px}
+ .lang-button{min-height:28px;padding:5px 8px}
+ .navbutton{min-height:30px;padding:4px 7px}
+}
 </style>
 </head>
 <body>

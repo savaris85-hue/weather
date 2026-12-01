@@ -6,6 +6,31 @@ const subscribers=new Set();
 const originalText=new WeakMap();
 const translatedText=new WeakMap();
 const WORDS={
+"Στήριξε το Weather Time Machine":"Support Weather Time Machine",
+"Εθελοντική υποστήριξη · χωρίς διαφημίσεις ή συνδρομή":"Optional donations · no ads or subscriptions",
+"Οι δωρεές θα ενεργοποιηθούν μετά τον έλεγχο ασφαλούς λογαριασμού πληρωμών.":"Donations will be available after a secure payment account is verified.",
+"Ιστορικός μέσος:":"Historical average:",
+"Πέρυσι":"Last year",
+"10ο εκατοστημόριο":"10th percentile",
+"10–90% ιστορικό":"Historical 10–90% range",
+"Πρόγνωση καιρού":"Weather forecast",
+"Εικονίδια καιρού":"Weather icons",
+"Πρόσφατο ιστορικό":"Recent history",
+"Γραφήματα":"Charts",
+"Δεν υπάρχουν δεδομένα για εξαγωγή.":"No data available to export.",
+"Το Plotly δεν φορτώθηκε. Έλεγξε την πρόσβαση στο CDN.":"The chart library did not load. Check CDN access.",
+"Επίλεξε κάποιο layer.":"Select at least one chart layer.",
+"Δεν υπάρχουν διαθέσιμα προηγούμενα έτη για σύγκριση.":"No previous years are available for comparison.",
+"Δεν βρέθηκαν ιστορικά δεδομένα για τα επιλεγμένα έτη.":"No historical data found for the selected years.",
+"Τα κλιματικά ποσοστημόρια εμφανίζονται για παράθυρα έως 32 ημερών. Κάνε zoom in.":"Climate percentiles are available for windows up to 32 days. Zoom in.",
+"Διάλεξε έτος έναρξης και λήξης και πάτησε Εφαρμογή.":"Choose a start and end year, then select Apply.",
+"Η αποθήκευση δεν είναι διαθέσιμη σε αυτόν τον browser.":"Saving is unavailable in this browser.",
+"Αναζήτηση πλησιέστερης περιοχής στον χάρτη…":"Looking up the nearest place on the map…",
+"Χάρτης μη διαθέσιμος":"Map unavailable",
+"Μη έγκυρος tile server":"Invalid map tile server",
+"Δεν υπάρχουν διαθέσιμα πρόσφατα frames radar":"No recent radar frames available",
+"τελευταίες 2 ώρες":"last 2 hours",
+"Προσαρμοσμένο":"Custom",
 "Ιστορικός καιρός + προγνωστικά μοντέλα σε μία χρονογραμμή":"Historical weather and forecasts on one timeline",
 "Οδηγίες":"Help",
 "Αναζήτηση πόλης ή περιοχής":"Search for a city or area",
@@ -108,9 +133,25 @@ const WORDS={
 "Δείκτης UV":"UV index",
 "Καιρός":"Weather",
 "Παρ":"Fri","Σαβ":"Sat","Κυρ":"Sun","Δευ":"Mon","Τρι":"Tue","Τετ":"Wed","Πεμ":"Thu",
-"Ιαν":"Jan","Φεβ":"Feb","Μαρ":"Mar","Απρ":"Apr","Μαΐ":"May","Ιουν":"Jun","Ιουλ":"Jul","Αυγ":"Aug","Σεπ":"Sep","Οκτ":"Oct","Νοε":"Nov","Δεκ":"Dec"
+"Ιαν":"Jan","Φεβ":"Feb","Μαρ":"Mar","Απρ":"Apr","Μαΐ":"May","Μαι":"May","Ιουν":"Jun","Ιουλ":"Jul","Αυγ":"Aug","Σεπ":"Sep","Οκτ":"Oct","Νοε":"Nov","Δεκ":"Dec"
 };
 const PHRASES=[
+[/^✓ (\d[\d.,]*) σημεία στο γράφημα · (ωριαία|ημερήσια) ανάλυση · σύρε αριστερά για πιο παλιά δεδομένα \((.*?)\)$/,"✓ $1 chart points · $2 resolution · drag left for earlier data ($3)"],
+[/^Υπολογισμός κλίματος ERA5: (\d+)\/(\d+) έτη…$/,"Calculating ERA5 climate: $1/$2 years…"],
+[/^Δεν φορτώθηκε το κλιματικό υπόβαθρο: (.*)$/,"Could not load climate reference: $1"],
+[/^Γκρίζα: μέσος ERA5 \+ 10–90% από (\d+) έτη \((.*)$/,"Gray: ERA5 mean + 10–90% from $1 years ($2"],
+[/^Γκρίζα: 1 ιστορικό έτος, χωρίς στατιστικό εύρος: (.*)$/,"Gray: 1 historical year, no statistical range: $1"],
+[/^Δεν φορτώθηκαν όλα τα δεδομένα: (.*)$/,"Could not load all weather data: $1"],
+[/^Το μοντέλο (.*?) προβλέπει έως (.*?)\.$/,"The $1 model forecasts until $2."],
+[/^Radar προσωρινά μη διαθέσιμο: (.*)$/,"Radar temporarily unavailable: $1"],
+[/^Κλιματικός μέσος \((\d+) έτη\)$/,"Climate average ($1 years)"],
+[/^Φόρτωση ιστορικής κλιματικής σύγκρισης \((.*?)\)…$/,"Loading historical climate comparison ($1)…"],
+[/^Φόρτωση παλιότερων δεδομένων: (.*)$/,"Loading earlier weather data: $1"],
+[/^Φόρτωση δεδομένων · (.*)$/,"Loading data · $1"],
+[/^Αφαίρεση (.*)$/,"Remove $1"],
+[/^Μετάβαση σε (.*)$/,"Go to $1"],
+[/^Χρώμα γραμμής: (.*)$/,"Line color: $1"],
+[/^Χρώμα: (.*)$/,"Color: $1"],
 [/^(\d+) ημέρες$/,"$1 days"],
 [/^1 ημέρα$/,"1 day"],
 [/^Φορτωμένο: (.*)$/,"Loaded: $1"],
@@ -129,14 +170,31 @@ const PHRASES=[
 [/^Radar προσωρινά μη διαθέσιμο: (.*)$/,"Radar temporarily unavailable: $1"],
 [/^Φόρτωση πλησιέστερης περιοχής.*$/,"Finding nearest place…"]
 ];
+// Static fragments may occur next to provider attribution hyperlinks.
+const FRAGMENTS=[
+  ["(προαιρετικά, μόνο τελευταία 2ωρα)","(optional, last 2 hours only)"],
+  ["Ανεξάρτητη εφαρμογή ανάλυσης ιστορικού και προγνωστικού καιρού.","Independent historical and forecast weather explorer."],
+  ["API free tier: μη εμπορική χρήση.","Free API tier: non-commercial use only."],
+  ["Γκρίζες κλιματικές ζώνες","Gray climate bands"],
+  ["εμφανίζεται στο κύριο γράφημα","shown in the main chart"],
+  ["κλιματικό ιστορικό","climate history"],
+  ["Αποθήκευση πόλης","Save city"],
+  ["Οι πόλεις μου","My cities"]
+];
 function englishValue(source){
   if(Object.prototype.hasOwnProperty.call(WORDS,source))return WORDS[source];
   for(const [pattern,replacement] of PHRASES)if(pattern.test(source))return source.replace(pattern,replacement);
-  return source;
+  let changed=source;
+  for(const [greek,english] of FRAGMENTS)changed=changed.replaceAll(greek,english);
+  return changed;
 }
 export function translate(value,language=activeLanguage){
   if(language!=="en" || typeof value!=="string")return value;
-  return englishValue(value);
+  let result=englishValue(value);
+  // Dynamic composite messages can contain complete Greek words.
+  if(result===value && value.includes(" · "))result=value.split(" · ").map(englishValue).join(" · ");
+  if(result.includes("ωριαία")||result.includes("ημερήσια"))result=result.replaceAll("ωριαία","hourly").replaceAll("ημερήσια","daily");
+  return result;
 }
 export function getLanguage(){return activeLanguage}
 export function setLanguage(lang){
@@ -151,6 +209,9 @@ export function setLanguage(lang){
       button.classList.toggle("active",selected);
     }
     localizePage();
+  }
+  if(typeof document!=="undefined"&&document.querySelectorAll){
+    for(const element of document.querySelectorAll("input[type=date],input[type=number]"))element.lang=next;
   }
   for(const callback of subscribers)callback(next);
   return next;
@@ -167,7 +228,7 @@ export function initLanguage(){
 function updateTextNode(node){
   if(!node||node.nodeType!==3)return;
   const parent=node.parentElement;
-  if(!parent||parent.closest("#plot, #overview, #map, #suggestions, #pinned-cities, #current-place, #place, #chart-title, #chart-subtitle, #status, #climate-status, #current-time, #radar-time, #nav-from-date, #nav-to-date, #nav-duration, #nav-loaded-range, #sticky-date-values, #nav-date-ticks, #layer-options, #pin-current, #period-summary"))return;
+  if(!parent||parent.closest("#plot, #overview, #map, #suggestions, #pinned-cities, #current-place, #place, #chart-title, #chart-subtitle, #status, #current-time, #radar-time, #nav-from-date, #nav-to-date, #nav-duration, #nav-loaded-range, #sticky-date-values, #nav-date-ticks, #layer-options, #pin-current, #period-summary"))return;
   const existing=originalText.get(node);
   const last=translatedText.get(node);
   if(existing===undefined || (node.nodeValue!==last && node.nodeValue!==existing)){
@@ -185,7 +246,7 @@ export function localizePage(){
   if(typeof document==="undefined"||!document.body||typeof document.createTreeWalker!=="function"||typeof NodeFilter==="undefined")return;
   const targets=[
     "#site-header","#location-sidebar","#main-controls","#sticky-dates",
-    "#help",".legend-strip",".navigator-shell","#layer-panel",".footerline"
+    "#help",".legend-strip",".navigator-shell","#layer-panel",".footerline",".support-strip"
   ];
   for(const selector of targets){
     const root=document.querySelector(selector);
@@ -194,5 +255,10 @@ export function localizePage(){
     const textNodes=[];
     while(walker.nextNode())textNodes.push(walker.currentNode);
     for(const node of textNodes)updateTextNode(node);
+  }
+  // Existing HTML attributes should also follow the current display language.
+  for(const node of document.querySelectorAll("[data-i18n-title],[data-i18n-aria]")){
+    if(node.dataset.i18nTitle)node.title=translate(node.dataset.i18nTitle);
+    if(node.dataset.i18nAria)node.setAttribute("aria-label",translate(node.dataset.i18nAria));
   }
 }

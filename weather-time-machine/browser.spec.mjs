@@ -406,3 +406,60 @@ test("legacy Coordinates favorite is resolved to town on selection and saved wit
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("wtm-pinned-cities-v1")));
   expect(saved[0].name).toBe("Κόρινθος");
 });
+
+
+test("Version 2 English switch localizes controls, dates, map, graph labels, tooltips and donation text",async({page})=>{
+  await setup(page);
+  await page.locator('[data-lang="en"]').click();
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  await expect(page.locator('.location-search label')).toHaveText("Search for a city or area");
+  await expect(page.locator(".pin-head strong")).toContainText("My cities");
+  await expect(page.locator("#pin-current")).toContainText("Save city");
+  await expect(page.locator(".pin-empty")).toContainText("Pin up to five cities");
+  await expect(page.locator(".sidebar-footer")).toContainText("Historical data are ERA5");
+  await expect(page.locator(".map-title")).toContainText("Rain radar");
+  await expect(page.locator("#radar-time")).toContainText("Radar off");
+  await expect(page.locator(".date-caption")).toHaveText("DATES");
+  await expect(page.locator(".nav-date-tick").first()).not.toContainText("Νοε");
+  await expect(page.locator(".navigator-heading-text strong")).toContainText("Timeline selector");
+  await expect(page.locator(".support-copy strong")).toContainText("Support Weather Time Machine");
+  await expect(page.locator("#support-pending")).toContainText("Donations will be available");
+  await page.locator("#help-btn").click();
+  await expect(page.locator("#help")).toContainText("Drag the chart horizontally");
+  await page.locator("#layers-toggle").click();
+  await expect(page.locator("#layer-panel")).toContainText("Climate comparison");
+  await expect(page.locator("#layer-options")).toContainText("Temperature");
+  const english=await page.locator("#plot").evaluate(el=>({
+    labels:el.layout.annotations.map(a=>a.text).join(" "),
+    tooltip:el.data.find(trace=>trace.name?.includes("Temperature")&&trace.hovertemplate)?.hovertemplate||""
+  }));
+  expect(english.labels).toContain("Temperature");
+  expect(english.labels).not.toContain("Θερμοκρασία");
+  expect(english.tooltip).not.toContain("Ιστορικό");
+  await expect(page.locator("#status")).toContainText("chart points");
+  const localTiles=await page.locator(".leaflet-tile-pane img").first().getAttribute("src");
+  expect(localTiles||"").toContain("cartocdn.com");
+  await page.locator('[data-lang="el"]').click();
+  await expect(page.locator(".pin-head strong")).toContainText("Οι πόλεις μου");
+  await expect(page.locator(".support-copy strong")).toContainText("Στήριξε");
+  await expect(page.locator(".date-caption")).toHaveText("ΗΜΕΡΟΜΗΝΙΕΣ");
+  await expect(page.locator("#status")).toContainText("σημεία στο γράφημα");
+});
+
+test("V2 map reverse lookup follows selected language without weather API reload",async({page})=>{
+  await setup(page);
+  const geocodingLanguages=[];
+  await page.route(/https:\/\/nominatim\.openstreetmap\.org\/reverse\?/,async route=>{
+    const lang=new URL(route.request().url()).searchParams.get("accept-language");
+    geocodingLanguages.push(lang);
+    await route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},
+      body:JSON.stringify({address:{town:lang==="en"?"Larissa":"Λάρισα",country:lang==="en"?"Greece":"Ελλάδα"}})});
+  });
+  await page.locator("#map").click({position:{x:120,y:105}});
+  await expect(page.locator("#current-place")).toContainText("Λάρισα",{timeout:30000});
+  await page.locator('[data-lang="en"]').click();
+  await expect(page.locator("#current-place")).toContainText("Larissa",{timeout:30000});
+  await expect(page.locator("#chart-title")).toContainText("History +");
+  expect(geocodingLanguages).toContain("el");
+  expect(geocodingLanguages).toContain("en");
+});

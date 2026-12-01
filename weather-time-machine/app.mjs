@@ -67,7 +67,9 @@ const state = {
 };
 const formatDate = value => new Date(value).toLocaleDateString(getLanguage()==="en"?"en-GB":"el-GR",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
 const fmt = (v,digits=0) => Number.isFinite(v) ? Number(v).toFixed(digits) : "—";
+let lastStatus="";
 const showStatus = (message,error=false) => {
+  lastStatus=message;
   controls.status.textContent=translate(message);
   controls.status.className=error?"error":"";
 };
@@ -192,7 +194,7 @@ async function refresh(options={}) {
     updateCurrent();
     scheduleClimate();
     const visible=aggregateForView(state.rows,state.view[0],state.view[1]);
-    showStatus("✓ "+visible.rows.length.toLocaleString("el-GR")+" σημεία στο γράφημα · "+
+    showStatus("✓ "+visible.rows.length.toLocaleString(getLanguage()==="en"?"en-GB":"el-GR")+" σημεία στο γράφημα · "+
       (visible.resolution==="hourly"?"ωριαία":"ημερήσια")+" ανάλυση · "+
       "σύρε αριστερά για πιο παλιά δεδομένα ("+reason+")");
   } catch(error) {
@@ -245,7 +247,7 @@ function renderPins(){
     if(pinKey(place)===pinKey(state.place))wrapper.classList.add("active");
     const open=document.createElement("button");open.className="pin-chip";open.type="button";
     open.textContent=placeLabel(place);
-    open.title="Μετάβαση σε "+place.name;
+    open.title=translate("Μετάβαση σε "+place.name);
     open.addEventListener("click",()=>{
       if(/^coordinates$/i.test(String(place.name||""))){
         void selectMapLocation(place.latitude,place.longitude,index);return;
@@ -256,7 +258,7 @@ function renderPins(){
       locationChanged();
     });
     const remove=document.createElement("button");remove.className="pin-remove";remove.type="button";
-    remove.setAttribute("aria-label","Αφαίρεση "+place.name);
+    remove.setAttribute("aria-label",translate("Αφαίρεση "+place.name));
     remove.textContent="×";
     remove.addEventListener("click",()=>{
       state.pins.splice(index,1);persistPins();renderPins();
@@ -356,14 +358,14 @@ function plotLines(rows,field,axis,segment) {
   const isBars=["precipitation","precipitation_probability"].includes(field);
   const color=lineColor(field,isPast);
   const label=isHistorical?"ERA5":isRecent?"Recent model":"Forecast";
-  const detail=isHistorical?"Ιστορικό ERA5":isRecent?"Πρόσφατη εκτίμηση μοντέλου":"Πρόγνωση";
+  const detail=translate(isHistorical?"Ιστορικό ERA5":isRecent?"Πρόσφατη εκτίμηση μοντέλου":"Πρόγνωση");
   return {
     type:isBars?"bar":"scatter",mode:isBars?undefined:"lines",xaxis:"x",yaxis:axis,
     x:rows.map(row=>new Date(row.t*1000).toISOString()),
     y:rows.map(row=>Number.isFinite(yValue(row,field))?yValue(row,field):null),
     line:{color,width:isPast?1.5:state.forecastWeight,shape:"linear",dash:isRecent?"dot":"solid"},
     marker:{color,opacity:isPast?.6:1},
-    opacity:isPast?.95:1,showlegend:false,name:label+" · "+labelFor(field),
+    opacity:isPast?.95:1,showlegend:false,name:label+" · "+(getLanguage()==="en"?(labelFor(field).split(" · ")[1]||labelFor(field)):labelFor(field)),
     hovertemplate:"%{x|%a %d %b %Y %H:%M} UTC<br>%{y:.1f}<extra>"+detail+"</extra>"
   };
 }
@@ -378,8 +380,8 @@ function symbolicTrace(rows,field,axis,segment) {
     text:selected.map(row=>isWind?windArrow(row.wind_direction_10m):weatherIcon(row.weather_code)),
     textfont:{size:isWind?16:19,color:lineColor(isWind?"wind_direction_10m":"icons",isPast)},
     name:isWind?"Wind direction":"Weather icons",
-    customdata:selected.map(row=>isWind?Math.round(row.wind_direction_10m)+"° from":String(row.weather_code)),
-    hovertemplate:"%{x|%a %d %b %Y %H:%M} UTC<br>%{customdata}<extra>"+(segment==="historical"?"ERA5":segment==="recentModel"?"Recent model":"Forecast")+"</extra>"
+    customdata:selected.map(row=>isWind?Math.round(row.wind_direction_10m)+"° "+(getLanguage()==="en"?"from":"από"):String(row.weather_code)),
+    hovertemplate:"%{x|%a %d %b %Y %H:%M} UTC<br>%{customdata}<extra>"+(segment==="historical"?"ERA5":segment==="recentModel"?(getLanguage()==="en"?"Recent model":"Πρόσφατο μοντέλο"):(getLanguage()==="en"?"Forecast":"Πρόγνωση"))+"</extra>"
   };
 }
 function arrayForPlot() {
@@ -430,10 +432,10 @@ async function loadClimate(key,from,to){
       historicalSamplesCustomRange(from,to,state.climateYearFrom,state.climateYearTo):
       historicalSamplesWindows(from,to,state.climateYears,viewYear);
   }catch(error){
-    $("#climate-status").textContent=error.message;return;
+    $("#climate-status").textContent=translate(error.message);return;
   }
   if(windows.length<1) {
-    $("#climate-status").textContent="Δεν υπάρχουν διαθέσιμα προηγούμενα έτη για σύγκριση.";
+    $("#climate-status").textContent=translate("Δεν υπάρχουν διαθέσιμα προηγούμενα έτη για σύγκριση.");
     return;
   }
   const results=[];
@@ -453,11 +455,11 @@ async function loadClimate(key,from,to){
       }
       completed++;
       if(!ctrl.signal.aborted)$("#climate-status").textContent=
-        "Υπολογισμός κλίματος ERA5: "+completed+"/"+windows.length+" έτη…";
+        translate("Υπολογισμός κλίματος ERA5: "+completed+"/"+windows.length+" έτη…");
     },1);
     if(ctrl.signal.aborted||key!==climateKey())return;
     if(results.length<1) {
-      $("#climate-status").textContent="Δεν βρέθηκαν ιστορικά δεδομένα για τα επιλεγμένα έτη.";
+      $("#climate-status").textContent=translate("Δεν βρέθηκαν ιστορικά δεδομένα για τα επιλεγμένα έτη.");
       return;
     }
     const summary=calculateClimateSummary(results,from,to);
@@ -466,12 +468,12 @@ async function loadClimate(key,from,to){
     if(state.climateCache.size>4)state.climateCache.delete(state.climateCache.keys().next().value);
     state.climateKey=key;state.climate=summary;
     $("#climate-status").textContent=(getLanguage()==="en"?(summary.years===1?"Gray: one historical year, no statistical range: ":"Gray: ERA5 mean + 10–90% across "):(summary.years===1?"Γκρίζα: 1 ιστορικό έτος, χωρίς στατιστικό εύρος: ":"Γκρίζα: μέσος ERA5 + 10–90% από "))+
-      summary.years+" έτη ("+summary.yearRange?.join("–")+")"+
-      (failed?" · "+failed+" αστοχίες φόρτωσης":"");
+      summary.years+(getLanguage()==="en"?" years (":" έτη (")+summary.yearRange?.join("–")+")"+
+      (failed?" · "+failed+(getLanguage()==="en"?" loading failures":" αστοχίες φόρτωσης"):"");
     await renderChart();
   }catch(error){
     if(error?.name!=="AbortError" && key===climateKey())$("#climate-status").textContent=
-      "Δεν φορτώθηκε το κλιματικό υπόβαθρο: "+error.message;
+      translate("Δεν φορτώθηκε το κλιματικό υπόβαθρο: "+error.message);
   }
 }
 function rgba(hex,alpha){
@@ -489,17 +491,17 @@ function bandTraces(layer,axis){
   const common={type:"scatter",mode:"lines",xaxis:"x",yaxis:axis,
     x:state.climate.times,showlegend:false,connectgaps:false};
   const lower={...common,y:conv(series.p10),line:{color:"rgba(150,150,150,.02)",width:.3},
-    hoverinfo:"skip",name:"10ο εκατοστημόριο"};
+    hoverinfo:"skip",name:translate("10ο εκατοστημόριο")};
   const upper={...common,y:conv(series.p90),fill:"tonexty",fillcolor:rgba(state.colors.climate,.20),
-    line:{color:rgba(state.colors.climate,.30),width:.6},hoverinfo:"skip",name:"10–90% ιστορικό"};
+    line:{color:rgba(state.colors.climate,.30),width:.6},hoverinfo:"skip",name:translate("10–90% ιστορικό")};
   const avg={...common,y:conv(series.mean),line:{color:state.colors.climate,width:1.4},
-    name:"Κλιματικός μέσος ("+state.climate.years+" έτη)",
-    hovertemplate:"%{x|%d %b %H:%M} UTC<br>Ιστορικός μέσος: %{y:.1f}<extra>ERA5</extra>"};
+    name:translate("Κλιματικός μέσος ("+state.climate.years+" έτη)"),
+    hovertemplate:"%{x|%d %b %H:%M} UTC<br>"+translate("Ιστορικός μέσος:")+" %{y:.1f}<extra>ERA5</extra>"};
   const out=[lower,upper,avg];
   if(state.compareLastYear && state.climate.previous[layer]?.some(Number.isFinite)){
     out.push({...common,y:conv(state.climate.previous[layer]),
       line:{color:rgba(state.colors.climate,.9),width:1.2,dash:"dot"},
-      name:"Πέρυσι",hovertemplate:"%{x|%d %b %H:%M} UTC<br>Πέρυσι: %{y:.1f}<extra>Previous year</extra>"});
+      name:translate("Πέρυσι"),hovertemplate:"%{x|%d %b %H:%M} UTC<br>"+translate("Πέρυσι")+": %{y:.1f}<extra>Previous year</extra>"});
   }
   return out;
 }
@@ -833,9 +835,9 @@ function radarAt(index){
     tileSize:256,maxNativeZoom:7,maxZoom:18,opacity:.68,
     attribution:'Radar © <a href="https://www.rainviewer.com/">RainViewer</a>'
   }).addTo(state.map);
-  $("#radar-time").textContent=new Date(frame.time*1000).toLocaleTimeString("el-GR",{
+  $("#radar-time").textContent=new Date(frame.time*1000).toLocaleTimeString(getLanguage()==="en"?"en-GB":"el-GR",{
     hour:"2-digit",minute:"2-digit",timeZone:"UTC"
-  })+" UTC · τελευταίες 2 ώρες";
+  })+" UTC · "+translate("τελευταίες 2 ώρες");
 }
 async function setRadar(enabled){
   removeRadar();
@@ -846,13 +848,13 @@ async function setRadar(enabled){
   }
   $("#radar-time").textContent=translate("Φόρτωση RainViewer…");
   try{
-    if(!state.map)throw Error("Χάρτης μη διαθέσιμος");
+    if(!state.map)throw Error(translate("Χάρτης μη διαθέσιμος"));
     const response=await json("https://api.rainviewer.com/public/weather-maps.json");
     if(!$("#radar-toggle").checked)return;
     const hostUrl=new URL(response.host);
     if(hostUrl.protocol!=="https:"|| !hostUrl.hostname.endsWith(".rainviewer.com"))throw Error("Μη έγκυρος tile server");
     const frames=(response.radar?.past||[]).filter(f=>Number.isFinite(f.time)&&/^\/v2\/radar\/\d+$/.test(f.path));
-    if(!frames.length)throw Error("Δεν υπάρχουν διαθέσιμα πρόσφατα frames radar");
+    if(!frames.length)throw Error(translate("Δεν υπάρχουν διαθέσιμα πρόσφατα frames radar"));
     radarState.host=hostUrl.origin;radarState.frames=frames;
     for(const id of ["#radar-prev","#radar-play","#radar-next"])$(id).disabled=false;
     radarAt(frames.length-1);
@@ -873,13 +875,25 @@ $("#radar-play").addEventListener("click",()=>{
   radarState.timer=setInterval(()=>radarAt(radarState.index+1),5000);
 });
 
+let baseTiles=null;
+function refreshMapLanguage(){
+  if(!state.map||typeof L==="undefined")return;
+  if(baseTiles)state.map.removeLayer(baseTiles);
+  const english=getLanguage()==="en";
+  baseTiles=L.tileLayer(english?
+    "https://{s}.basemaps.cartocdn.com/voyager/{z}/{x}/{y}{r}.png":
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:18,
+    attribution:english?
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>':
+      '&copy; OpenStreetMap contributors'
+  }).addTo(state.map);
+}
 function setupMap() {
   if(typeof L==="undefined")return;
   try {
     state.map=L.map("map",{zoomControl:true,scrollWheelZoom:false}).setView([state.place.latitude,state.place.longitude],6);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
-      maxZoom:18,attribution:"© OpenStreetMap contributors"
-    }).addTo(state.map);
+    refreshMapLanguage();
     state.marker=L.marker([state.place.latitude,state.place.longitude]).addTo(state.map);
     state.map.on("click",event=>{void selectMapLocation(event.latlng.lat,event.latlng.lng)});
     $("#map").querySelector(".map-fallback")?.remove();
@@ -910,7 +924,7 @@ function locationChanged(){
     controls.plot.replaceChildren();$("#overview").replaceChildren();
   }
   state.plotBound=false;state.overviewBound=false;
-  $("#nav-loaded-range").textContent="Φορτωμένο διάστημα: —";
+  $("#nav-loaded-range").textContent=translate("Φορτωμένο διάστημα: —");
   state.marker?.setLatLng([state.place.latitude,state.place.longitude]);
   state.map?.setView([state.place.latitude,state.place.longitude],6);
   refresh({reason:"location"});
@@ -918,7 +932,7 @@ function locationChanged(){
 const reverseCache=new Map();
 let reverseLastCall=0,mapReverseController=null;
 async function reverseMapPlace(lat,lon,signal){
-  const key=lat.toFixed(3)+":"+lon.toFixed(3);
+  const key=getLanguage()+":"+lat.toFixed(3)+":"+lon.toFixed(3);
   if(reverseCache.has(key))return reverseCache.get(key);
   const elapsed=Date.now()-reverseLastCall;
   if(elapsed<1200)await new Promise(resolve=>setTimeout(resolve,1200-elapsed));
@@ -926,7 +940,7 @@ async function reverseMapPlace(lat,lon,signal){
   reverseLastCall=Date.now();
   const url=query("https://nominatim.openstreetmap.org/reverse",{
     lat:lat.toFixed(5),lon:lon.toFixed(5),
-    format:"jsonv2",zoom:13,addressdetails:1,"accept-language":"el"
+    format:"jsonv2",zoom:13,addressdetails:1,"accept-language":getLanguage()
   });
   const response=await fetch(url,{signal});
   if(!response.ok)throw new Error("Reverse location lookup "+response.status);
@@ -948,7 +962,7 @@ async function selectMapLocation(lat,lon,pinnedIndex=null){
   if(ctrl.signal.aborted||token!==state.locationLookupId)return;
   state.place={
     ...(named||{name:"Επιλεγμένη περιοχή",country:""}),
-    latitude:lat,longitude:lon,timezone:"GMT"
+    latitude:lat,longitude:lon,timezone:"GMT",fromMap:true
   };
   if(pinnedIndex!=null && state.pins[pinnedIndex] &&
      pinKey(state.pins[pinnedIndex])===pinKey(state.place)){
@@ -965,7 +979,7 @@ controls.place.addEventListener("input",()=>{
     if(term.length<2){$("#suggestions").style.display="none";return}
     try {
       const result=await json(query("https://geocoding-api.open-meteo.com/v1/search",{
-        name:term,count:7,language:"en",format:"json"
+        name:term,count:7,language:getLanguage(),format:"json"
       }));
       if(token!==state.searchId)return;
       const box=$("#suggestions");box.replaceChildren();
@@ -974,7 +988,7 @@ controls.place.addEventListener("input",()=>{
         button.textContent=[loc.name,loc.admin1,loc.country].filter(Boolean).join(", ");
         button.onclick=()=>{
           state.place={
-            name:loc.name,country:loc.country,latitude:loc.latitude,
+            name:loc.name,country:loc.country,latitude:loc.latitude,fromSearch:true,
             longitude:loc.longitude,timezone:loc.timezone
           };
           controls.place.value=button.textContent;
@@ -1042,7 +1056,7 @@ $("#climate-years").addEventListener("change",()=>{
   state.climateYears=selected==="custom"?"custom":Number(selected);
   $("#climate-custom-range").hidden=selected!=="custom";
   if(selected==="custom"){
-    $("#climate-status").textContent="Διάλεξε έτος έναρξης και λήξης και πάτησε Εφαρμογή.";
+    $("#climate-status").textContent=translate("Διάλεξε έτος έναρξης και λήξης και πάτησε Εφαρμογή.");
     state.climate=null;state.climateKey=null;renderChart();
   } else {
     scheduleClimate(true);renderChart();
@@ -1108,10 +1122,38 @@ restorePins();
 for(const button of document.querySelectorAll("[data-lang]")){
   button.addEventListener("click",()=>setLanguage(button.dataset.lang));
 }
+async function localizeSelectedPlace(){
+  if(!state.place.fromMap&&!state.place.fromSearch)return;
+  const token=++state.locationLookupId;
+  if(mapReverseController)mapReverseController.abort();
+  const ctrl=new AbortController();mapReverseController=ctrl;
+  const lat=state.place.latitude,lon=state.place.longitude;
+  let named=null;
+  try{named=await reverseMapPlace(lat,lon,ctrl.signal)}
+  catch{return}
+  if(!named||ctrl.signal.aborted||token!==state.locationLookupId||
+     lat!==state.place.latitude||lon!==state.place.longitude)return;
+  state.place={...state.place,...named};
+  const label=placeLabel(state.place);
+  controls.place.value=label;
+  $("#current-place").textContent=label;
+  $("#chart-title").textContent=label+(getLanguage()==="en"?" · History + ":" · Ιστορικό + ")+modelConfig().label;
+  const pinned=state.pins.findIndex(p=>pinKey(p)===pinKey(state.place));
+  if(pinned>=0){state.pins[pinned]={...state.place};persistPins();}
+  renderPins();
+}
 onLanguageChange(()=>{
+  void localizeSelectedPlace();
   layerList();
+  renderPins();
+  refreshMapLanguage();
   updateStickyDates();
   updateNavigatorDates();
+  $("#period-summary").textContent=translate("Πορτοκαλί: τώρα · Μοβ: σήμερα · Γκρίζο: κλιματικό ιστορικό");
+  if(lastStatus)showStatus(lastStatus);
+  if($("#radar-toggle").checked && radarState.frames.length)radarAt(radarState.index);
+  else $("#radar-time").textContent=translate("Radar ανενεργό");
+  if(state.climate)$("#climate-status").textContent=(getLanguage()==="en"?"Climate comparison ERA5: ":"Κλιματική σύγκριση ERA5: ")+state.climate.years+(getLanguage()==="en"?" years":" έτη");
   if(state.rows.length){
     updateCurrent();
     void renderChart();
