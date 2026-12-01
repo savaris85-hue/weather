@@ -878,15 +878,15 @@ $("#radar-play").addEventListener("click",()=>{
 let baseTiles=null;
 function refreshMapLanguage(){
   if(!state.map||typeof L==="undefined")return;
+  // OpenStreetMap raster tiles are the verified working map provider used
+  // by V1. CARTO Voyager could render a blank background in some browsers
+  // or networks even when Leaflet markers worked. Never make V2 depend on it.
+  // Search and reverse geocoding still follow the selected UI language.
   if(baseTiles)state.map.removeLayer(baseTiles);
-  const english=getLanguage()==="en";
-  baseTiles=L.tileLayer(english?
-    "https://{s}.basemaps.cartocdn.com/voyager/{z}/{x}/{y}{r}.png":
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  baseTiles=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
     maxZoom:18,
-    attribution:english?
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>':
-      '&copy; OpenStreetMap contributors'
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    errorTileUrl:""
   }).addTo(state.map);
 }
 function setupMap() {
