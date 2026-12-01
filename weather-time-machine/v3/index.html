@@ -282,22 +282,22 @@ body{overflow-x:clip}
 <span>Πίεση</span><span id="current-pressure">—</span>
 <span>Βροχόπτωση</span><span id="current-rain">—</span>
 </div></div>
-<div class="v3-warning"><strong>VERSION 3 · LOCAL TEST ONLY</strong> — Experimental providers: MET Norway forecast + NASA POWER hourly history (2001+). Forecast models, 1940 history and some metrics are not yet at V2 parity. No Open-Meteo free API, tracking, ads or donation payments.</div>
+<div class="v3-warning"><strong>VERSION 3 · LOCAL TEST ONLY</strong> — Experimental providers: MET Norway forecast + NASA POWER hourly history (2001+). Forecast models, 2001 history and some metrics are not yet at V2 parity. No MET Norway / NASA POWER free API, tracking, ads or donation payments.</div>
 <div class="map-title">Χάρτης OpenStreetMap</div>
 <div id="map" aria-label="Χάρτης επιλεγμένης τοποθεσίας"><div class="map-fallback">Ο χάρτης φορτώνεται από OpenStreetMap.</div></div>
-<div class="sidebar-footer">Τα ιστορικά στοιχεία είναι αναανάλυση ERA5 (1940–σήμερα), όχι ακριβείς μετρήσεις μετεωρολογικού σταθμού. Τα μοντέλα έχουν διαφορετικά χρονικά όρια και η πιθανότητα βροχής δεν υποστηρίζεται πάντοτε από όλα τα μοντέλα.</div>
+<div class="sidebar-footer">Τα ιστορικά στοιχεία NASA POWER είναι αναανάλυση MERRA-2 (2001–σήμερα, διαθέσιμη περίοδος), όχι ακριβείς μετρήσεις μετεωρολογικού σταθμού. Τα μοντέλα έχουν διαφορετικά χρονικά όρια και η πιθανότητα βροχής δεν υποστηρίζεται πάντοτε από όλα τα μοντέλα.</div>
 </aside>
 <section class="dashboard">
 <div class="controls" id="main-controls">
-<div class="control-group"><label for="start">Από (UTC)</label><input type="date" id="start" min="1940-01-01"></div>
-<div class="control-group"><label for="end">Έως (UTC)</label><input type="date" id="end" min="1940-01-01"></div>
-<div class="control-group"><label for="model">Προγνωστικό μοντέλο</label><select id="model" aria-label="Weather forecast model"><option value="best_match">Best Match · Open-Meteo</option><option value="ecmwf_ifs025">ECMWF IFS</option><option value="ncep_gfs_seamless">NOAA GFS</option><option value="icon_seamless">DWD ICON</option></select></div>
+<div class="control-group"><label for="start">Από (UTC)</label><input type="date" id="start" min="2001-01-01"></div>
+<div class="control-group"><label for="end">Έως (UTC)</label><input type="date" id="end" min="2001-01-01"></div>
+<div class="control-group"><label for="model">Προγνωστικό μοντέλο</label><select id="model" aria-label="Weather forecast model"><option value="met_norway">MET Norway · Global (9 days)</option></select></div>
 <div class="buttons"><button class="primary" id="load">↻ Φόρτωση</button><button id="back" title="Load earlier dates">← Πίσω</button><button id="forward" title="Move toward future dates">Μπροστά →</button><button id="today">Σήμερα</button><button id="export">CSV ↓</button></div>
 </div>
 <div id="sticky-dates" class="sticky-dates" aria-label="Σταθερή κεφαλίδα ημερομηνιών"><span class="date-caption">ΗΜΕΡΟΜΗΝΙΕΣ</span><div class="sticky-dates-values" id="sticky-date-values"></div><strong class="sticky-dates-summary" id="sticky-date-summary">—</strong></div>
 <div id="status" role="status" aria-live="polite">Αναμονή φόρτωσης ιστορικών και προγνωστικών δεδομένων…</div>
-<div id="help"><strong>Πλοήγηση:</strong> Σύρε το γράφημα οριζόντια για να μετακινηθείς στον χρόνο, κάνε scroll για zoom, και χρησιμοποίησε το κάτω mini timeline για εύρεση ημερομηνιών. Καθώς προχωράς αριστερά, φορτώνονται αυτόματα παλαιότερα ιστορικά δεδομένα μέχρι το 1940. Τα βελάκια του ανέμου δείχνουν την κατεύθυνση προς την οποία φυσά.</div>
-<div class="legend-strip"><span><span class="swatch" style="background:#243446" id="legend-history"></span>Πρόσφατο ιστορικό ERA5</span><span><span class="swatch" style="background:#d8392d" id="legend-forecast"></span>Πρόγνωση</span><span><span class="swatch" style="background:#a0aab9" id="legend-climate"></span>Κλιματικός μέσος και 10–90% προηγούμενων ετών</span><span><span class="swatch" style="background:#ff9e17"></span>Πορτοκαλί: τώρα</span><span><span class="swatch" style="background:#cebaed"></span>Μοβ: σημερινή ημέρα</span><span>🌡 °C</span><span>💨 Bft</span></div>
+<div id="help"><strong>Πλοήγηση:</strong> Σύρε το γράφημα οριζόντια για να μετακινηθείς στον χρόνο, κάνε scroll για zoom, και χρησιμοποίησε το κάτω mini timeline για εύρεση ημερομηνιών. Καθώς προχωράς αριστερά, φορτώνονται αυτόματα παλαιότερα ιστορικά δεδομένα μέχρι το 2001. Τα βελάκια του ανέμου δείχνουν την κατεύθυνση προς την οποία φυσά.</div>
+<div class="legend-strip"><span><span class="swatch" style="background:#243446" id="legend-history"></span>Πρόσφατο ιστορικό NASA POWER</span><span><span class="swatch" style="background:#d8392d" id="legend-forecast"></span>Πρόγνωση</span><span><span class="swatch" style="background:#a0aab9" id="legend-climate"></span>Κλιματικός μέσος και 10–90% προηγούμενων ετών</span><span><span class="swatch" style="background:#ff9e17"></span>Πορτοκαλί: τώρα</span><span><span class="swatch" style="background:#cebaed"></span>Μοβ: σημερινή ημέρα</span><span>🌡 °C</span><span>💨 Bft</span></div>
 <div class="plot-wrap">
 <div class="plot-heading"><div><h2 id="chart-title">Elliniko — Weather Timeline</h2><p id="chart-subtitle">Συνεχές zoom, pan, δυναμική φόρτωση ιστορικού</p></div><span class="mini-note" id="period-summary"></span></div>
 <div id="plot" role="img" aria-label="Διαδραστικά μετεωρολογικά γραφήματα"></div>
@@ -313,8 +313,8 @@ body{overflow-x:clip}
 <div class="layer-panel" id="layer-panel" hidden>
 <h3>Layers · Επιλογή γραφημάτων</h3>
 <p class="mini-note">Κάθε παράμετρος έχει δικό της χρώμα. Το ιστορικό φαίνεται πιο ανοιχτό και η πρόγνωση πιο σκούρα και έντονη.</p><div id="layer-options"></div>
-<div class="control-group"><label for="climate-years">Γκρίζες ιστορικές καμπύλες · Κλιματική σύγκριση</label><select id="climate-years"><option value="0">Κρυφές · χωρίς κλιματικά στατιστικά</option><option value="1">1 προηγούμενο έτος</option><option value="2">2 προηγούμενα έτη</option><option value="3">3 προηγούμενα έτη</option><option value="10">10 ιστορικά έτη</option><option value="20" selected>20 ιστορικά έτη (γρήγορο)</option><option value="44">44 ιστορικά έτη (εκτεταμένη σύγκριση)</option><option value="custom">Επιλογή ετών (από–έως)…</option></select></div>
-<div id="climate-custom-range" class="climate-year-range" hidden><label>Από έτος<input id="climate-year-from" type="number" min="1940" max="2025" value="2000"></label><label>Έως έτος<input id="climate-year-to" type="number" min="1940" max="2025" value="2020"></label><button id="climate-apply" type="button">Εφαρμογή</button></div>
+<div class="control-group"><label for="climate-years">Γκρίζες ιστορικές καμπύλες · Κλιματική σύγκριση</label><select id="climate-years"><option value="0" selected>Κρυφές · χωρίς κλιματικά στατιστικά</option><option value="1">1 προηγούμενο έτος</option><option value="2">2 προηγούμενα έτη</option><option value="3">3 προηγούμενα έτη</option><option value="10">10 ιστορικά έτη</option><option value="20">20 ιστορικά έτη (γρήγορο)</option><option value="44">44 ιστορικά έτη (εκτεταμένη σύγκριση)</option><option value="custom">Επιλογή ετών (από–έως)…</option></select></div>
+<div id="climate-custom-range" class="climate-year-range" hidden><label>Από έτος<input id="climate-year-from" type="number" min="2001" max="2025" value="2000"></label><label>Έως έτος<input id="climate-year-to" type="number" min="2001" max="2025" value="2020"></label><button id="climate-apply" type="button">Εφαρμογή</button></div>
 <label class="climate-compare"><input type="checkbox" id="compare-last-year"> Σύγκριση με το προηγούμενο έτος</label>
 <div id="climate-status" class="mini-note">Το γκρίζο υπόβαθρο δείχνει μέση τιμή και εύρος 10–90% για την ίδια εποχή — όχι μόνο πέρυσι.</div>
 <div class="control-group"><label for="height-slider">Ύψος κάθε γραφήματος</label><input type="range" id="height-slider" min="82" max="190" step="4" value="112"></div>
@@ -330,7 +330,7 @@ body{overflow-x:clip}
   <a id="support-link" class="support-link" href="#" target="_blank" rel="noopener noreferrer" hidden>♡ Please donate · Support the project</a>
   <span id="support-pending" class="support-pending">Οι δωρεές θα ενεργοποιηθούν μετά τον έλεγχο ασφαλούς λογαριασμού πληρωμών.</span>
 </div>
-<div class="footerline">Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Map: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Ανεξάρτητη εφαρμογή ανάλυσης ιστορικού και προγνωστικού καιρού. API free tier: μη εμπορική χρήση. <strong class="footer-credit">Developed by Antonis Savaris</strong></div>
+<div class="footerline">Data: <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> · Map: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Ανεξάρτητη εφαρμογή ανάλυσης ιστορικού και προγνωστικού καιρού. API free tier: μη εμπορική χρήση. <strong class="footer-credit">Developed by Antonis Savaris</strong></div>
 </section></main>
 <script type="module" src="./app.mjs"></script>
 
