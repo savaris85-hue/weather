@@ -1,0 +1,35 @@
+name: Weather Time Machine V3 local-only experiments
+on:
+  push:
+    branches:
+      - experiment/version-3-free-commercial-data-local-test
+    paths:
+      - 'weather-time-machine/v3/**'
+      - '.github/workflows/weather-v3-experiment.yml'
+  workflow_dispatch:
+jobs:
+  v3-node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test weather-time-machine/v3/*.test.mjs
+  v3-chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config=weather-time-machine/v3/playwright.config.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-local-only-chromium-screenshots
+          path: weather-time-machine/v3/test-results/
+          retention-days: 7
