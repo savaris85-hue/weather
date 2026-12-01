@@ -136,7 +136,7 @@ async function staticFile(requestUrl,res,mode){
    '<option value="best_match">Best Match (self-hosted)</option><option value="ecmwf_ifs025">ECMWF IFS</option><option value="ncep_gfs_seamless">NOAA GFS</option><option value="icon_seamless">DWD ICON</option>'
   );
   html=html.replace(
-   /<div class="v3-warning">[\\s\\S]*?<\\/div>/,
+   /<div class="v3-warning">[\s\S]*?<\/div>/,
    '<div class="v3-warning"><strong>VERSION 3 · LOCAL TEST ONLY</strong> — Experimental self-hosted Open-Meteo server (AGPLv3), using CC BY public weather data. Model and historical coverage depend on actually available datasets. Zero-cost 24/7 hosting is NOT guaranteed.</div>'
   );
   html=html.replace('<script type="module" src="./app.mjs"></script>',
