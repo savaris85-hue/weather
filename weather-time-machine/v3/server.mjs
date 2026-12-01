@@ -49,8 +49,24 @@ async function providerJson(url,ttl){
   return body;
  }finally{clearTimeout(timeout)}
 }
-async function api(url,res){
+async function api(url,res,mode,upstreamOrigin){
  const pathname=url.pathname;
+ if(mode==="selfhost"&&(pathname==="/api/forecast"||pathname==="/api/archive")){
+  // Forward only supported weather endpoints to an Open-Meteo instance
+  // running on this same machine; never to the public hosted API.
+  coordinates(url);
+  if(pathname==="/api/archive"){
+   const from=date(url.searchParams.get("start_date"));
+   const to=date(url.searchParams.get("end_date"));
+   if(from<"1940-01-01"||to<from||
+      (Date.parse(to)-Date.parse(from))/86400000>93)
+    throw Object.assign(Error("Invalid historical range"),{status:422});
+  }
+  const upstream=new URL(pathname.replace("/api/","/v1/"),upstreamOrigin);
+  upstream.search=url.search;
+  json(res,200,await providerJson(upstream,pathname==="/api/archive"?12*60*60*1000:20*60*1000));
+  return;
+ }
  if(pathname==="/api/forecast"){
   const {lat,lon}=coordinates(url);
   const model=url.searchParams.get("models")||"met_norway";
@@ -104,24 +120,48 @@ async function api(url,res){
 const TYPES={".html":"text/html; charset=utf-8",".mjs":"text/javascript; charset=utf-8",
  ".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",
  ".png":"image/png",".svg":"image/svg+xml",".json":"application/json"};
-async function staticFile(requestUrl,res){
+async function staticFile(requestUrl,res,mode){
  let pathname=decodeURIComponent(requestUrl.split("?")[0]);
  if(pathname==="/"){res.writeHead(302,{location:"/v3/"});res.end();return}
  if(pathname.endsWith("/"))pathname+="index.html";
  const absolute=path.resolve(ROOT,"."+pathname);
  if(!absolute.startsWith(ROOT+path.sep))throw Object.assign(Error("Forbidden path"),{status:403});
- const file=await fs.readFile(absolute);
+ let file=await fs.readFile(absolute);
+ if(mode==="selfhost"&&pathname==="/v3/index.html"){
+  // Same HTML and graph code as the independent V3 experiment; switch
+  // the available model list at the local-only server boundary.
+  let html=file.toString("utf8");
+  html=html.replace(
+   '<option value="met_norway">MET Norway · Global (9 days)</option>',
+   '<option value="best_match">Best Match (self-hosted)</option><option value="ecmwf_ifs025">ECMWF IFS</option><option value="ncep_gfs_seamless">NOAA GFS</option><option value="icon_seamless">DWD ICON</option>'
+  );
+  html=html.replace(
+   'Experimental providers: MET Norway forecast + NASA POWER hourly history (2001+). Forecast models, 1940 history and some metrics are not yet at V2 parity.',
+   'Experimental self-hosted Open-Meteo server (AGPLv3), with remotely accessed CC BY weather datasets. Model and historical coverage depend on the data actually available. NOT guaranteed zero-cost hosting.'
+  );
+  html=html.replace('<script type="module" src="./app.mjs"></script>',
+   '<script>window.__V3_SELFHOST__=true;</script><script type="module" src="./app.mjs"></script>');
+  file=Buffer.from(html);
+ }
  res.writeHead(200,{"content-type":TYPES[path.extname(absolute)]||"application/octet-stream",
   "cache-control":"no-store","x-content-type-options":"nosniff"});
  res.end(file);
 }
-export function createV3Server(){
+export function createV3Server(options={}){
+ const mode=options.mode==="selfhost"||(!options.mode&&process.env.WTM_V3_MODE==="selfhost")
+   ?"selfhost":"independent";
+ const upstreamOrigin=options.upstreamOrigin||process.env.WTM_V3_API_URL||"http://127.0.0.1:8080";
+ const backend=new URL(upstreamOrigin);
+ // This is a local development helper, not a public proxy.
+ if(mode==="selfhost"&&
+   !(backend.protocol==="http:"&&["localhost","127.0.0.1","[::1]"].includes(backend.hostname)))
+  throw Error("V3 self-host backend must use a loopback HTTP address");
  return http.createServer(async(req,res)=>{
   try{
    if(req.method!=="GET")throw Object.assign(Error("Method not allowed"),{status:405});
    const url=new URL(req.url,"http://127.0.0.1:"+PORT);
-   if(url.pathname.startsWith("/api/"))await api(url,res);
-   else await staticFile(req.url,res);
+   if(url.pathname.startsWith("/api/"))await api(url,res,mode,upstreamOrigin);
+   else await staticFile(req.url,res,mode);
   }catch(error){
    if(!res.headersSent)json(res,error.status|| (error.code==="ENOENT"?404:502),
      {error:error.message||"Unable to load source data"});
