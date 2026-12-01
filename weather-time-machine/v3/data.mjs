@@ -7,7 +7,7 @@ export const FIELDS = [
 
 // Keep explicit date ranges separate from relative past_days/forecast_days.
 // Open-Meteo rejects combining these mutually exclusive parameter families.
-export function buildForecastParams(location, start, end, model = "best_match") {
+export function buildForecastParams(location, start, end, model = "met_norway") {
   validateRange(start, end);
   if (![location?.latitude, location?.longitude].every(Number.isFinite)) {
     throw new Error("Invalid location coordinates");
