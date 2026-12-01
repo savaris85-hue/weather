@@ -139,6 +139,22 @@ async function staticFile(requestUrl,res,mode){
    /<div class="v3-warning">[\s\S]*?<\/div>/,
    '<div class="v3-warning"><strong>VERSION 3 · LOCAL TEST ONLY</strong> — Experimental self-hosted Open-Meteo server (AGPLv3), using CC BY public weather data. Model and historical coverage depend on actually available datasets. Zero-cost 24/7 hosting is NOT guaranteed.</div>'
   );
+  html=html.replace(
+   'Πρόσφατο ιστορικό NASA POWER',
+   'Πρόσφατο ιστορικό ERA5'
+  );
+  html=html.replace(
+   'Τα ιστορικά στοιχεία NASA POWER είναι αναανάλυση MERRA-2 (2001–σήμερα, διαθέσιμη περίοδος)',
+   'Τα ιστορικά στοιχεία ERA5 είναι αναανάλυση (1940–σήμερα, όπου έχουν φορτωθεί τα δεδομένα)'
+  );
+  html=html.replace(
+   '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a>',
+   '<a href="https://github.com/open-meteo/open-meteo" target="_blank" rel="noopener">Self-hosted Open-Meteo</a> · <a href="https://cds.climate.copernicus.eu/" target="_blank" rel="noopener">Copernicus ERA5</a>'
+  );
+  html=html.replace(
+   'Open data licences: MET Norway CC BY 4.0; NASA POWER (NASA open data).',
+   'Server licence: AGPL-3.0; weather data: CC BY 4.0. Sources include NOAA, DWD, ECMWF and Copernicus.'
+  );
   html=html.replace('<script type="module" src="./app.mjs"></script>',
    '<script>window.__V3_SELFHOST__=true;</script><script type="module" src="./app.mjs"></script>');
   file=Buffer.from(html);
