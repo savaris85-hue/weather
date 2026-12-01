@@ -357,7 +357,7 @@ function plotLines(rows,field,axis,segment) {
   const isPast=isHistorical||isRecent;
   const isBars=["precipitation","precipitation_probability"].includes(field);
   const color=lineColor(field,isPast);
-  const label=isHistorical?"ERA5":isRecent?(getLanguage()==="en"?"Recent model":"Πρόσφατο μοντέλο"):(getLanguage()==="en"?"Forecast":"Πρόγνωση");
+  const label=isHistorical?"ERA5":isRecent?"Recent model":"Forecast";
   const detail=translate(isHistorical?"Ιστορικό ERA5":isRecent?"Πρόσφατη εκτίμηση μοντέλου":"Πρόγνωση");
   return {
     type:isBars?"bar":"scatter",mode:isBars?undefined:"lines",xaxis:"x",yaxis:axis,
