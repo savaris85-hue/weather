@@ -50,6 +50,14 @@ jobs:
         with:
           node-version: '22'
       - run: node weather-time-machine/v3/live-source-smoke.mjs
+  v3-openmeteo-docker:
+    if: github.event_name == 'pull_request' && github.head_ref == 'experiment/version-3-free-commercial-data-local-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash weather-time-machine/v3/docker-smoke.sh
   v3-node:
     if: github.event_name == 'pull_request' && github.head_ref == 'experiment/version-3-free-commercial-data-local-test'
     runs-on: ubuntu-24.04
