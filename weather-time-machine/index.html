@@ -63,11 +63,6 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 14px;
 .plot-heading p{font-size:12px}
 @media(max-width:800px){.layer-panel{width:min(315px,calc(100vw - 18px))}}
 
-.radar-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid #cbd7e7;background:#f7faff;font-size:11px}
-.radar-controls label{display:flex;align-items:center;gap:4px;font-weight:650;color:#32516f}
-.radar-controls input{accent-color:#4f69dc}
-.radar-controls button{border:1px solid #c1d0e3;background:#fff;padding:3px 6px;border-radius:3px;color:#37577a}
-.radar-controls #radar-time{color:#557089;flex:1;text-align:right;font-size:10px}
 
 /* v4: legible full-width chart labels, per-measurement colors, favorites and mobile ergonomics */
 .pin-section{padding:9px 12px 12px;border-bottom:1px solid #cbd7e5;background:#f8fbff}
@@ -108,7 +103,6 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 14px;
  .current .condition-meta{grid-template-columns:1fr auto 1fr auto;gap:5px 7px;font-size:11px}
  .map-title{display:block;font-size:12px;padding:6px}
  #map{display:block;height:215px;min-height:180px;max-height:260px}
- .radar-controls{padding:5px 8px}
  .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}
  .controls>.control-group{min-width:0}
  .controls>.control-group:nth-child(3){grid-column:1/-1}
@@ -256,15 +250,8 @@ body{overflow-x:clip}
 <span>Πίεση</span><span id="current-pressure">—</span>
 <span>Βροχόπτωση</span><span id="current-rain">—</span>
 </div></div>
-<div class="map-title">Radar βροχής · χάρτης OpenStreetMap</div>
-<div class="radar-controls">
-  <label><input id="radar-toggle" type="checkbox"> Radar 2 ωρών</label>
-  <button id="radar-prev" aria-label="Previous radar frame" disabled>◀</button>
-  <button id="radar-play" aria-label="Play radar animation" disabled>▶</button>
-  <button id="radar-next" aria-label="Next radar frame" disabled>▶▶</button>
-  <span id="radar-time">Radar ανενεργό</span>
-</div>
-<div id="map" aria-label="Χάρτης επιλεγμένης τοποθεσίας"><div class="map-fallback">Ο χάρτης φορτώνεται από OpenStreetMap. Δεν παρέχεται ζωντανό radar.</div></div>
+<div class="map-title">Χάρτης OpenStreetMap</div>
+<div id="map" aria-label="Χάρτης επιλεγμένης τοποθεσίας"><div class="map-fallback">Ο χάρτης φορτώνεται από OpenStreetMap.</div></div>
 <div class="sidebar-footer">Τα ιστορικά στοιχεία είναι αναανάλυση ERA5 (1940–σήμερα), όχι ακριβείς μετρήσεις μετεωρολογικού σταθμού. Τα μοντέλα έχουν διαφορετικά χρονικά όρια και η πιθανότητα βροχής δεν υποστηρίζεται πάντοτε από όλα τα μοντέλα.</div>
 </aside>
 <section class="dashboard">
@@ -305,7 +292,7 @@ body{overflow-x:clip}
 <p class="mini-note">Τα layers αναδιατάσσονται αυτόματα. Ορισμένα προγνωστικά δεδομένα μπορεί να μην είναι διαθέσιμα για κάθε μοντέλο ή ιστορική περίοδο. Τα κενά δεν αντικαθίστανται με επινοημένες τιμές.</p>
 </div>
 </div>
-<div class="footerline">Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> (προαιρετικά, μόνο τελευταία 2ωρα) · Map: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Ανεξάρτητη εφαρμογή ανάλυσης ιστορικού και προγνωστικού καιρού. API free tier: μη εμπορική χρήση. <strong class="footer-credit">Developed by Antonis Savaris</strong></div>
+<div class="footerline">Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Map: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Ανεξάρτητη εφαρμογή ανάλυσης ιστορικού και προγνωστικού καιρού. API free tier: μη εμπορική χρήση. <strong class="footer-credit">Developed by Antonis Savaris</strong></div>
 </section></main>
 <script type="module" src="./app.mjs"></script>
 <script type="module" src="./analytics.mjs"></script>
