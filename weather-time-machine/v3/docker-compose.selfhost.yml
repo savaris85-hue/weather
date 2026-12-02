@@ -1,0 +1,16 @@
+# EXPERIMENT ONLY: self-host Open-Meteo on a Linux computer / free-tier VM.
+# Start locally with: docker compose -f docker-compose.selfhost.yml up -d
+# This does NOT deploy or modify V1 / V2.
+services:
+  open-meteo:
+    image: ghcr.io/open-meteo/open-meteo:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      REMOTE_DATA_DIRECTORY: "https://openmeteo.s3.amazonaws.com/data/"
+      CACHE_SIZE: "2GB"
+    volumes:
+      - open-meteo-cache:/app/data
+volumes:
+  open-meteo-cache:
