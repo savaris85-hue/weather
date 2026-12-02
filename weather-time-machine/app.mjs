@@ -807,6 +807,72 @@ function updateCurrent() {
   $("#current-pressure").textContent=fmt(nearest.pressure_msl)+" hPa";
   $("#current-rain").textContent=fmt(nearest.precipitation,1)+" mm";
 }
+// One-shot browser geolocation; no automatic request or persistent tracking.
+function setupLocationControl(){
+  const map=state.map;
+  const control=L.control({position:"bottomright"});
+  let button, positionDot, accuracyCircle, pending=false;
+  const localized=(el,en)=>el;
+  const label=()=>localized("Η τοποθεσία μου","My location");
+  function updateLabel(){
+    if(!button)return;
+    const text=pending?localized("Εντοπισμός…","Locating…"):label();
+    button.title=text;button.setAttribute("aria-label",text);
+    button.setAttribute("aria-busy",String(pending));
+    button.disabled=pending;
+  }
+  control.onAdd=()=>{
+    const container=L.DomUtil.create("div","leaflet-bar wtm-location-control");
+    button=L.DomUtil.create("button","wtm-location-button",container);
+    button.type="button";
+    button.style.cssText="display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:4px;background:white;color:#2464cb;cursor:pointer;";
+    button.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>';
+    L.DomEvent.disableClickPropagation(container);
+    L.DomEvent.disableScrollPropagation(container);
+    updateLabel();
+    button.addEventListener("click",()=>{
+      if(pending)return;
+      if(!window.isSecureContext||!navigator.geolocation){
+        showStatus(localized("Ο εντοπισμός απαιτεί ασφαλή σύνδεση HTTPS και υποστήριξη τοποθεσίας.","Location requires HTTPS and browser geolocation support."),true);
+        return;
+      }
+      pending=true;updateLabel();
+      const requestId=state.locationLookupId;
+      navigator.geolocation.getCurrentPosition(async position=>{
+        try{
+          if(requestId!==state.locationLookupId)return;
+          const {latitude:lat,longitude:lon,accuracy}=position.coords;
+          if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw Error("Invalid location");
+          const point=[lat,lon];
+          if(positionDot)map.removeLayer(positionDot);
+          if(accuracyCircle)map.removeLayer(accuracyCircle);
+          if(Number.isFinite(accuracy)&&accuracy>0){
+            accuracyCircle=L.circle(point,{radius:accuracy,color:"#4285f4",weight:1,fillOpacity:.12,interactive:false}).addTo(map);
+          }
+          positionDot=L.circleMarker(point,{radius:7,color:"#fff",weight:2,fillColor:"#4285f4",fillOpacity:1,interactive:false}).addTo(map);
+          await selectMapLocation(lat,lon);
+          if(state.place.latitude===lat&&state.place.longitude===lon){
+            map.setView(point,Math.max(map.getZoom(),12));
+          }
+        }catch(error){
+          showStatus(localized("Δεν ήταν δυνατός ο εντοπισμός της θέσης.","Unable to locate your position."),true);
+        }finally{pending=false;updateLabel();}
+      },error=>{
+        pending=false;updateLabel();
+        const messages={
+          1:localized("Δεν επιτράπηκε η πρόσβαση στην τοποθεσία. Ελέγξτε τις άδειες του browser.","Location permission denied. Check your browser permissions."),
+          2:localized("Η τοποθεσία δεν είναι διαθέσιμη.","Location is unavailable."),
+          3:localized("Ο εντοπισμός καθυστέρησε. Δοκιμάστε ξανά.","Location request timed out. Try again.")
+        };
+        showStatus(messages[error.code]||localized("Αποτυχία εντοπισμού.","Location request failed."),true);
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+    });
+    return container;
+  };
+  control.addTo(map);
+  
+}
+
 function setupMap() {
   if(typeof L==="undefined")return;
   try {
@@ -816,6 +882,7 @@ function setupMap() {
     }).addTo(state.map);
     state.marker=L.marker([state.place.latitude,state.place.longitude]).addTo(state.map);
     state.map.on("click",event=>{void selectMapLocation(event.latlng.lat,event.latlng.lng)});
+    setupLocationControl();
     $("#map").querySelector(".map-fallback")?.remove();
   }catch(error){console.warn("Map unavailable",error);}
 }
