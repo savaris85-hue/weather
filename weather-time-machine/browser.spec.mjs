@@ -471,3 +471,35 @@ test("V2 map keeps a real OSM tile layer when switching languages",async({page})
   await expect(page.locator("html")).toHaveAttribute("lang","el");
   expect((await checkTiles()).urls.every(url=>url.includes("tile.openstreetmap.org"))).toBe(true);
 });
+
+test("location button requests permission only on click and selects device coordinates",async({page,context})=>{
+ const requests=[];
+ await context.grantPermissions(["geolocation"]);
+ await context.setGeolocation({latitude:40.64,longitude:22.94,accuracy:25});
+ await page.addInitScript(()=>{
+  window.__geoCalls=0;
+  const original=navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+  navigator.geolocation.getCurrentPosition=(...args)=>{window.__geoCalls++;return original(...args);};
+ });
+ await page.route(/https:\/\/nominatim\.openstreetmap\.org\/reverse\?/,route=>route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({address:{city:"Thessaloniki",country:"Greece"}})}));
+ requests.push(...await setup(page));
+ const button=page.locator(".wtm-location-button");
+ await expect(button).toBeVisible();
+ expect(await page.evaluate(()=>window.__geoCalls)).toBe(0);
+ await button.click();
+ await expect(page.locator("#current-place")).toContainText("Thessaloniki",{timeout:30000});
+ await expect(button).toBeEnabled();
+ expect(await page.evaluate(()=>window.__geoCalls)).toBe(1);
+ await expect(page.locator("#map .leaflet-overlay-pane path").first()).toBeVisible();
+});
+test("location permission denial leaves the map usable",async({page})=>{
+ await page.addInitScript(()=>{
+  navigator.geolocation.getCurrentPosition=(_ok,fail)=>fail({code:1});
+ });
+ const requests=[];
+ requests.push(...await setup(page));
+ const button=page.locator(".wtm-location-button");
+ await button.click();
+ await expect(page.locator("#status")).toContainText(/Δεν επιτράπηκε|permission denied/);
+ await expect(button).toBeEnabled();
+});
